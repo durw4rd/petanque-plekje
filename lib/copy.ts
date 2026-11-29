@@ -8,17 +8,23 @@
  * appear on a label.
  */
 
-/** A French word or phrase with its English meaning; `note` explains pétanque jargon. */
-export type Term = { fr: string; en: string; note?: string };
+/**
+ * A French word or phrase with its English meaning; `note` explains pétanque jargon.
+ * `frenchFirst` flips the roles for the few words we keep in French: the French shows, and the
+ * English is the twin that turns up now and then.
+ */
+export type Term = { fr: string; en: string; note?: string; frenchFirst?: true };
 
 /** Plain object on purpose: Terms are passed from server to client components. */
 export const term = (fr: string, en: string, note?: string): Term => (note ? { fr, en, note } : { fr, en });
+/** A word we keep in French, with its English as the occasional twin. */
+const frenchTerm = (fr: string, en: string, note?: string): Term => ({ ...term(fr, en, note), frenchFirst: true });
 
 export const isTerm = (v: unknown): v is Term =>
   typeof v === "object" && v !== null && typeof (v as Term).fr === "string" && typeof (v as Term).en === "string";
 
 /** For places that only take a string (aria-label, placeholder, page title): the English. */
-export const textOf = (t: Term | string): string => (typeof t === "string" ? t : t.en);
+export const textOf = (t: Term | string): string => (typeof t === "string" ? t : t.frenchFirst ? t.fr : t.en);
 
 const letsPlay = term("Allez, on joue ?", "Come on, shall we play?");
 
@@ -141,7 +147,7 @@ export const copy = {
     nearest: "Nearest to you",
     searchSpots: "Search pitches",
     when: "When",
-    me: "Me",
+    me: "Moi",
     addName: "+ name",
     addPlayerPlaceholder: "Name",
     linkUser: "Link to a Plekje player",
@@ -194,10 +200,10 @@ export const copy = {
   },
 
   formats: {
-    "tete-a-tete": term("Tête-à-tête", "Singles", "one against one, three boules each"),
-    doublette: term("Doublette", "Doubles", "two against two, three boules each"),
-    triplette: term("Triplette", "Triples", "three against three, two boules each"),
-    libre: term("Partie libre", "Free game", "teams of different sizes"),
+    "tete-a-tete": frenchTerm("Tête-à-tête", "Singles", "one against one, three boules each"),
+    doublette: frenchTerm("Doublette", "Doubles", "two against two, three boules each"),
+    triplette: frenchTerm("Triplette", "Triples", "three against three, two boules each"),
+    libre: frenchTerm("Partie libre", "Free game", "teams of different sizes"),
   },
 
   auth: {

@@ -21,8 +21,8 @@ export default function AboutPage() {
           <Fr term={copy.nav.carnet} lower /> to keep your games in: who played, who won, and the photos.
         </p>
         <p className="mt-4 leading-relaxed text-ink-2">
-          The mark is three boules in a column, a nod to the three crosses of Amsterdam&apos;s arms and to the three players of a
-          team in <Fr term={copy.formats.triplette} lower />. The <Fr term={copy.jargon[0]} lower /> waits beside them.
+          The mark is three boules in a column, a nod to the three crosses of Amsterdam&apos;s arms and to the three players of a{" "}
+          <Fr term={copy.formats.triplette} lower />. The <Fr term={copy.jargon[0]} lower /> waits beside them.
         </p>
         <CrossDivider className="my-10" />
         <h2 className="text-xl font-semibold">Sources</h2>

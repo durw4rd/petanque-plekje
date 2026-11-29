@@ -54,6 +54,7 @@ function schedule() {
  *   the French layer is decoration and hidden from it.
  * - With reduced motion it doesn't turn on its own, and the swap is instant.
  * - `lower` starts both words lowercase, for use mid-sentence.
+ * - A `frenchFirst` term (the game formats) works the other way round: French shows, English turns up.
  */
 export function Fr({ term, className, lower }: { term: Term | string; className?: string; lower?: boolean }) {
   if (typeof term === "string") return <>{term}</>;
@@ -140,9 +141,11 @@ function Hint({ term, className }: { term: Term; className?: string }) {
       onPointerLeave={onPointerLeave}
       onClick={onClick}
     >
-      <span className="fr-face fr-main">{term.en}</span>
-      <span lang="fr" className="fr-face fr-alt" aria-hidden>
-        {term.fr}
+      <span className="fr-face fr-main" lang={term.frenchFirst ? "fr" : undefined}>
+        {term.frenchFirst ? term.fr : term.en}
+      </span>
+      <span lang={term.frenchFirst ? "en" : "fr"} className="fr-face fr-alt" aria-hidden>
+        {term.frenchFirst ? term.en : term.fr}
       </span>
     </span>
   );

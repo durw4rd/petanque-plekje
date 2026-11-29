@@ -36,7 +36,7 @@ describe("French terms", () => {
   it("terms are plain objects, so they can be passed to client components", () => {
     for (const t of terms) {
       expect(Object.getPrototypeOf(t)).toBe(Object.prototype);
-      expect(Object.values(t).every((v) => typeof v === "string")).toBe(true);
+      expect(Object.values(t).every((v) => typeof v === "string" || v === true)).toBe(true);
     }
   });
 
@@ -46,8 +46,9 @@ describe("French terms", () => {
     expect(copy.log.game(2)).toEqual(term("Partie 2", "Game 2"));
   });
 
-  it("textOf gives the English for string-only places", () => {
+  it("textOf gives the text that shows, for string-only places", () => {
     expect(textOf(copy.nav.carnet)).toBe("Logbook");
+    expect(textOf(copy.formats.doublette)).toBe("Doublette");
     expect(textOf("Score")).toBe("Score");
   });
 
