@@ -35,8 +35,11 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
-/** Hidden community pitches disappear; city pitches that left the data stay, so old links and games keep working. */
-const isHidden = (spot: SpotSummary) => !spot.isActive && spot.source === "community" && spot.publicSessionCount === 0;
+/**
+ * A community pitch taken down by moderation is gone, games or not. City pitches that left the
+ * city's data stay reachable, so old links and their games keep working.
+ */
+const isHidden = (spot: SpotSummary) => !spot.isActive && spot.source === "community";
 
 export async function generateMetadata({ params }: PageProps<"/spots/[slug]">): Promise<Metadata> {
   const { slug } = await params;

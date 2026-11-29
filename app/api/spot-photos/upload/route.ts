@@ -36,7 +36,9 @@ export async function POST(request: Request) {
         if (mine.n >= SPOT_PHOTOS_PER_USER) throw new Error(`At most ${SPOT_PHOTOS_PER_USER} photos each per pitch.`);
         if (all.n >= SPOT_PHOTOS_MAX) throw new Error("This pitch has all the photos it can take.");
         return {
-          allowedContentTypes: ["image/webp", "image/jpeg", "image/png"],
+          // WebP only: the app re-encodes every photo in the browser (which drops EXIF and GPS),
+          // so an original JPEG straight from a camera can't be uploaded and served publicly.
+          allowedContentTypes: ["image/webp"],
           maximumSizeInBytes: SPOT_PHOTO_MAX_MB * 1024 * 1024,
           addRandomSuffix: true,
         };
