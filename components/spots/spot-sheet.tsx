@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Fr } from "@/components/ui/fr";
 import { BikeIcon, ChevronRight, CloseIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
@@ -78,9 +79,18 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
           </div>
           <div className="px-5 pt-2 pb-5 md:pt-5">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+              {s.coverPhotoId && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/spot-photos/${s.coverPhotoId}`}
+                  alt=""
+                  className="size-16 shrink-0 rounded-xl object-cover"
+                  loading="lazy"
+                />
+              )}
+              <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-medium tracking-[0.14em] text-terra uppercase">
-                  {s.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public}
+                  {s.source === "community" ? copy.spot.community : s.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public}
                   {s.pitchCount > 1 && ` · ${copy.spot.pitches(s.pitchCount)}`}
                 </p>
                 <h2 className="mt-1 text-[1.6rem] leading-tight font-semibold text-balance">{s.name}</h2>
@@ -112,7 +122,7 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
                 <dd className="flex items-center gap-2">
                   <RatingBoules value={s.avgRating} />
                   <span className="text-ink-3">
-                    {s.reviewCount ? copy.reviews.count(s.reviewCount) : copy.spot.noReviews}
+                    <Fr term={s.reviewCount ? copy.reviews.count(s.reviewCount) : copy.spot.noReviews} />
                   </span>
                 </dd>
               </div>
@@ -140,7 +150,7 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
                   href={`/partie/nouvelle?spot=${s.slug}`}
                   className="flex h-12 items-center justify-center rounded-full bg-terra font-semibold text-paper transition-colors hover:bg-terra-dark active:scale-[0.98]"
                 >
-                  {copy.spot.playHere}
+                  <Fr term={copy.spot.playHere} />
                 </Link>
               ) : null}
               <a
@@ -152,7 +162,7 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
                   !loggingEnabled && "col-span-1",
                 )}
               >
-                {copy.spot.directions}
+                <Fr term={copy.spot.directions} />
               </a>
             </div>
             <Link
@@ -160,7 +170,7 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
               prefetch
               className="mt-3 flex items-center justify-center gap-1 py-2 text-sm font-medium text-ink-2 hover:text-ink"
             >
-              {copy.spot.details} <ChevronRight className="size-4" />
+              <Fr term={copy.spot.details} /> <ChevronRight className="size-4" />
             </Link>
           </div>
         </div>

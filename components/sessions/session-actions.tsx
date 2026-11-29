@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { deletePhoto, deleteSession, untagMe } from "@/app/(main)/partie/actions";
-import { CloseIcon } from "@/components/ui/icons";
+import { deleteSession, untagMe } from "@/app/(main)/partie/actions";
 import { copy } from "@/lib/copy";
 
 export function OwnerActions({ sessionId }: { sessionId: string }) {
@@ -57,45 +56,5 @@ export function UntagButton({ sessionId }: { sessionId: string }) {
     >
       {copy.session.removeMe}
     </button>
-  );
-}
-
-export function PhotoGrid({ photos, canDelete }: { photos: { id: string; width: number; height: number }[]; canDelete: boolean }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {photos.map((p) => (
-        <div key={p.id} className="relative overflow-hidden rounded-xl bg-paper-2">
-          <a href={`/api/photos/${p.id}`} target="_blank" rel="noopener">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/api/photos/${p.id}`}
-              alt=""
-              width={p.width}
-              height={p.height}
-              loading="lazy"
-              className="aspect-square w-full object-cover"
-            />
-          </a>
-          {canDelete && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  await deletePhoto(p.id);
-                  router.refresh();
-                })
-              }
-              className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-ink/70 text-paper"
-              aria-label="Delete photo"
-            >
-              <CloseIcon className="size-4" />
-            </button>
-          )}
-        </div>
-      ))}
-    </div>
   );
 }

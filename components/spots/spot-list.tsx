@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CrossDivider } from "@/components/brand/gable-line";
-import { BikeIcon, ChevronRight, LocateIcon } from "@/components/ui/icons";
+import { Fr } from "@/components/ui/fr";
+import { BikeIcon, ChevronRight, LocateIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
 import type { Club, SpotSummary } from "@/lib/data/spots";
@@ -77,7 +78,9 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-10 md:pb-12">
       <header>
-        <h1 className="text-[2rem] leading-none font-semibold">{copy.list.title}</h1>
+        <h1 className="text-[2rem] leading-none font-semibold">
+          <Fr term={copy.list.title} />
+        </h1>
         <p className="mt-2 text-sm text-ink-2">{copy.list.subtitle(spots.length)}</p>
         <div className="tricolore mt-4 w-16 rounded-full" />
       </header>
@@ -134,8 +137,10 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
           <button type="button" onClick={() => setFilters(new Set())} className="mt-3 text-sm font-medium text-terra">
             {copy.list.clear}
           </button>
+          <AddSpotLink className="mt-8" />
         </div>
       ) : (
+        <>
         <ul className="mt-5 flex flex-col gap-2.5">
           {rows.map(({ spot, distance }, i) => {
             const area = spot.stadsdeel ?? "Amsterdam";
@@ -150,13 +155,15 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
             );
           })}
         </ul>
+          <AddSpotLink className="mt-4" />
+        </>
       )}
 
       {clubs.length > 0 && (
         <section className="mt-12">
           <CrossDivider />
-          <h2 className="mt-8 text-2xl font-semibold">Les clubs</h2>
-          <p className="mt-1 text-sm text-ink-2">Clubs that play jeu de boules in and around the city.</p>
+          <h2 className="mt-8 text-2xl font-semibold">{copy.list.clubs}</h2>
+          <p className="mt-1 text-sm text-ink-2">{copy.list.clubsHelp}</p>
           <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
             {clubs.map((club) => (
               <li key={club.id} className="rounded-2xl border border-line bg-card p-4">
@@ -184,6 +191,22 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
   );
 }
 
+/** Dashed card under the list: the way in for pitches the city's data misses. */
+function AddSpotLink({ className }: { className?: string }) {
+  return (
+    <Link
+      href="/terrain/nouveau"
+      className={cn(
+        "flex items-center justify-center gap-2 rounded-2xl border border-dashed border-ink/25 px-4 py-4 text-sm font-medium text-ink-2 hover:border-ink/45 hover:text-ink",
+        className,
+      )}
+    >
+      <PlusIcon className="size-4" />
+      {copy.addSpot.cta}
+    </Link>
+  );
+}
+
 function SpotCard({ spot, distance, played }: { spot: SpotSummary; distance: number | null; played: boolean }) {
   return (
     <Link
@@ -206,7 +229,11 @@ function SpotCard({ spot, distance, played }: { spot: SpotSummary; distance: num
         </span>
         <span className="mt-1.5 flex items-center gap-2 text-xs text-ink-3">
           <RatingBoules value={spot.avgRating} />
-          {spot.reviewCount > 0 && <span>{copy.reviews.count(spot.reviewCount)}</span>}
+          {spot.reviewCount > 0 && (
+            <span>
+              <Fr term={copy.reviews.count(spot.reviewCount)} />
+            </span>
+          )}
           {played && <span className="text-ink">· Played</span>}
         </span>
       </span>

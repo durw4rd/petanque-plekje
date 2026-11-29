@@ -3,7 +3,7 @@
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Club, SpotSummary } from "@/lib/data/spots";
-import { AMSTERDAM_BOUNDS, AMSTERDAM_CENTER, type LatLng } from "@/lib/geo";
+import { AMSTERDAM_BOUNDS, AMSTERDAM_CENTER, MAP_MAX_BOUNDS, type LatLng } from "@/lib/geo";
 import { mapStyle, type MapStyleKey } from "./map-style";
 
 export type SpotMapHandle = {
@@ -23,6 +23,12 @@ type Props = {
   ref?: Ref<SpotMapHandle>;
   interactive?: boolean;
   className?: string;
+  /** Where to open instead of framing all the pitches (the add-a-pitch picker). */
+  initialView?: { center: LatLng; zoom: number };
+  /** Called with the map's centre and zoom whenever it stops moving. */
+  onMoveEnd?: (center: LatLng, zoom: number) => void;
+  /** Called once the map has loaded and can fly. */
+  onReady?: () => void;
 };
 
 /** A small boule with crossing grooves, the same drawing as the logo. */
@@ -55,6 +61,9 @@ export function SpotMap({
   ref,
   interactive = true,
   className,
+  initialView,
+  onMoveEnd,
+  onReady,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -62,11 +71,15 @@ export function SpotMap({
   const youMarker = useRef<Marker | null>(null);
   const libRef = useRef<typeof import("maplibre-gl") | null>(null);
   const onSelectRef = useRef(onSelect);
+  const onMoveEndRef = useRef(onMoveEnd);
+  const onReadyRef = useRef(onReady);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
-  }, [onSelect]);
+    onMoveEndRef.current = onMoveEnd;
+    onReadyRef.current = onReady;
+  }, [onSelect, onMoveEnd, onReady]);
 
   // Create the map once.
   useEffect(() => {
@@ -78,7 +91,6 @@ export function SpotMap({
       const maplibregl = lib;
       // Served from /public (see scripts/vendor-assets.mjs) so bundling can't break the worker path.
       maplibregl.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
-      const [[w, s], [e, n]] = AMSTERDAM_BOUNDS;
       const m = new maplibregl.Map({
         container: container.current,
         style: mapStyle(styleKey),
@@ -86,10 +98,7 @@ export function SpotMap({
         zoom: 11.5,
         minZoom: 10,
         maxZoom: 19,
-        maxBounds: [
-          [w - 0.15, s - 0.08],
-          [e + 0.15, n + 0.08],
-        ],
+        maxBounds: MAP_MAX_BOUNDS,
         attributionControl: { compact: true },
         dragRotate: false,
         pitchWithRotate: false,
@@ -101,7 +110,9 @@ export function SpotMap({
       m.touchZoomRotate.disableRotation();
       m.keyboard.disableRotation();
       // Phones open on the city centre (a few outer pitches are a swipe away); wider screens frame them all.
-      if (container.current.clientWidth < 600) {
+      if (initialView) {
+        m.jumpTo({ center: [initialView.center.lng, initialView.center.lat], zoom: initialView.zoom });
+      } else if (container.current.clientWidth < 600) {
         m.jumpTo({ center: [4.893, 52.362], zoom: 11.7 });
       } else {
         m.fitBounds(spotBounds(spots), { padding: 60, animate: false });
@@ -112,6 +123,10 @@ export function SpotMap({
       };
       setDensity();
       m.on("zoom", setDensity);
+      m.on("moveend", () => {
+        const c = m.getCenter();
+        onMoveEndRef.current?.({ lat: c.lat, lng: c.lng }, m.getZoom());
+      });
       m.on("click", (ev) => {
         // A click on empty map closes the sheet; markers stop propagation.
         if ((ev.originalEvent.target as HTMLElement).closest(".pk-marker")) return;
@@ -123,6 +138,7 @@ export function SpotMap({
         // Start with the compact attribution folded into its (i) button; credits are also on /a-propos.
         container.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
         setReady(true);
+        onReadyRef.current?.();
       });
     });
     const registry = markers.current;

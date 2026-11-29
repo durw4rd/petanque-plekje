@@ -68,6 +68,18 @@ export const sessionLoggingEnabled = flag<boolean, LDContext>({
   ...source(true),
 });
 
+export const contributionsEnabled = flag<boolean, LDContext>({
+  key: "contributions-enabled",
+  description: "Kill switch for adding pitches, editing pitch descriptions and uploading pitch photos. Reading keeps working.",
+  defaultValue: true,
+  options: [
+    { value: true, label: "On" },
+    { value: false, label: "Off" },
+  ],
+  identify,
+  ...source(true),
+});
+
 export type SessionSettings = {
   maxPhotos: number;
   maxPhotoMB: number;
@@ -145,6 +157,7 @@ export const dataSources = flag<DataSourcesConfig, LDContext>({
 export const allFlags = [
   reviewsEnabled,
   sessionLoggingEnabled,
+  contributionsEnabled,
   sessionSettings,
   showClubs,
   defaultView,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fr } from "@/components/ui/fr";
 import { LockIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
@@ -6,12 +7,20 @@ import type { GameView, PlayerView, SessionView } from "@/lib/data/sessions";
 import { formatDate, formatTime } from "@/lib/format";
 import { isFanny, resultFor, viewerTeam } from "@/lib/stats";
 
-const FORMAT_LABEL: Record<GameView["format"], string> = {
-  "tete-a-tete": "Tête-à-tête",
-  doublette: "Doublette",
-  triplette: "Triplette",
-  libre: "Partie libre",
-};
+/** The formats a session's games were played in, once each: "Doublette · Triplette". */
+export function Formats({ games }: { games: GameView[] }) {
+  const formats = [...new Set(games.map((g) => g.format))];
+  return (
+    <>
+      {formats.map((f, i) => (
+        <span key={f}>
+          {i > 0 && " · "}
+          <Fr term={copy.formats[f]} />
+        </span>
+      ))}
+    </>
+  );
+}
 
 function names(team: PlayerView[], viewerId?: string | null) {
   return team.map((p) => (viewerId && p.linkedUserId === viewerId ? copy.log.me : p.displayName)).join(", ");
@@ -42,12 +51,12 @@ export function GameRow({ game, viewerId, compact }: { game: GameView; viewerId?
                   result === "won" ? "bg-gracht text-paper" : result === "lost" ? "bg-paper-2 text-ink-2" : "bg-paper-2 text-ink-3",
                 )}
               >
-                {result === "won" ? copy.session.won : result === "lost" ? copy.session.lost : copy.session.draw}
+                <Fr term={result === "won" ? copy.session.won : result === "lost" ? copy.session.lost : copy.session.draw} />
               </span>
             )}
             {isFanny(game) && (
               <span className="rounded-full bg-terra px-2 py-0.5 text-[10px] font-semibold tracking-wide text-paper uppercase">
-                {copy.session.fanny}
+                <Fr term={copy.session.fanny} />
               </span>
             )}
           </span>
@@ -69,7 +78,6 @@ export function SessionCard({
   viewerId?: string | null;
   showSpot?: boolean;
 }) {
-  const formats = [...new Set(session.games.map((g) => FORMAT_LABEL[g.format]))].join(" · ");
   return (
     <Link
       href={`/sessions/${session.id}`}
@@ -79,7 +87,7 @@ export function SessionCard({
         <div className="min-w-0">
           {showSpot && <p className="truncate font-medium">{session.spot.name}</p>}
           <p className="text-sm text-ink-3">
-            {formatDate(session.playedAt)} · {formatTime(session.playedAt)} · {formats}
+            {formatDate(session.playedAt)} · {formatTime(session.playedAt)} · <Formats games={session.games} />
           </p>
         </div>
         {session.visibility === "private" && (
@@ -115,4 +123,3 @@ export function SessionCard({
   );
 }
 
-export { FORMAT_LABEL };

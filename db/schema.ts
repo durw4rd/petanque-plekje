@@ -31,6 +31,8 @@ const timestamps = {
 /* ------------------------------------------------------------------ */
 
 export const spotKind = pgEnum("spot_kind", ["public", "sportpark"]);
+/** Where a pitch came from. The Amsterdam sync only ever touches `amsterdam` rows. */
+export const spotSource = pgEnum("spot_source", ["amsterdam", "community"]);
 
 export const spots = pgTable(
   "spots",
@@ -39,7 +41,8 @@ export const spots = pgTable(
     /** Set once on insert so shared links keep working if the city renames a spot. */
     slug: text().notNull().unique(),
     kind: spotKind().notNull(),
-    /** e.g. `speelplek:8386542` or `park:1564126` */
+    source: spotSource().notNull().default("amsterdam"),
+    /** e.g. `speelplek:8386542`, `park:1564126`, or `community:<uuid>` for pitches players added */
     sourceKey: text().notNull().unique(),
     name: text().notNull(),
     lat: doublePrecision().notNull(),
@@ -54,6 +57,12 @@ export const spots = pgTable(
     isActive: boolean().notNull().default(true),
     raw: jsonb().notNull(),
     syncedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** The player who added a community pitch. Kept null when their account goes, so the pitch stays. */
+    addedBy: text().references(() => user.id, { onDelete: "set null" }),
+    /** Written by players, wiki-style; every change is also in `spot_edits`. */
+    description: text(),
+    descriptionUpdatedBy: text().references(() => user.id, { onDelete: "set null" }),
+    descriptionUpdatedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [index("spots_active_idx").on(t.isActive)],
@@ -79,6 +88,50 @@ export const clubs = pgTable("clubs", {
 /* ------------------------------------------------------------------ */
 
 export const contentStatus = pgEnum("content_status", ["published", "hidden"]);
+
+/* ------------------------------------------------------------------ */
+/* What players add to pitches: photos, and the history of every edit  */
+/* ------------------------------------------------------------------ */
+
+/** Public pitch photos. Private Blob objects, served by `/api/spot-photos/[id]` only while published. */
+export const spotPhotos = pgTable(
+  "spot_photos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    spotId: uuid()
+      .notNull()
+      .references(() => spots.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blobPathname: text().notNull().unique(),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    status: contentStatus().notNull().default("published"),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("spot_photos_spot_idx").on(t.spotId, t.createdAt), index("spot_photos_user_idx").on(t.userId)],
+);
+
+export const spotEditKind = pgEnum("spot_edit_kind", ["create", "description", "photo_add", "photo_remove", "moderation"]);
+
+/** Who changed what on a pitch, with before and after, so any edit can be undone. */
+export const spotEdits = pgTable(
+  "spot_edits",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    spotId: uuid()
+      .notNull()
+      .references(() => spots.id, { onDelete: "cascade" }),
+    /** Null for moderation, or after the author deleted their account. */
+    userId: text().references(() => user.id, { onDelete: "set null" }),
+    kind: spotEditKind().notNull(),
+    before: jsonb(),
+    after: jsonb(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("spot_edits_spot_idx").on(t.spotId, t.createdAt), index("spot_edits_user_idx").on(t.userId, t.createdAt)],
+);
 
 export const reviews = pgTable(
   "reviews",
@@ -216,6 +269,18 @@ export const sessionPhotos = pgTable(
 export const spotsRelations = relations(spots, ({ many }) => ({
   reviews: many(reviews),
   sessions: many(playSessions),
+  photos: many(spotPhotos),
+  edits: many(spotEdits),
+}));
+
+export const spotPhotosRelations = relations(spotPhotos, ({ one }) => ({
+  spot: one(spots, { fields: [spotPhotos.spotId], references: [spots.id] }),
+  author: one(user, { fields: [spotPhotos.userId], references: [user.id] }),
+}));
+
+export const spotEditsRelations = relations(spotEdits, ({ one }) => ({
+  spot: one(spots, { fields: [spotEdits.spotId], references: [spots.id] }),
+  author: one(user, { fields: [spotEdits.userId], references: [user.id] }),
 }));
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({

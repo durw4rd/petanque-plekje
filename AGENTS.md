@@ -15,7 +15,7 @@ Every public pétanque pitch in Amsterdam on one map, plus a carnet for logging 
 ## Before you change anything
 
 - **Local dev uses the production database.** `vercel env pull` gives development the same Neon `DATABASE_URL` as production, so anything you create locally (users, reviews, games, photos) is real data. Use obviously named test accounts and delete everything you created before you finish: remove a game's photos from Blob first (`del()`), then the rows (`game_players` → `players` is `restrict`, so delete games before players).
-- **A push to `main` deploys production**; other branches get preview URLs. Don't push to `main` or run `vercel deploy --prod` without the owner's go-ahead.
+- **A push to `main` deploys production**; other branches get preview URLs. Don't push to `main` or run `vercel deploy --prod` without the owner's go-ahead. Changes go live through a pull request: a GitHub Copilot review, its findings addressed, then a squash merge once the review and checks are clean (the owner's `/go-live` skill runs this). Apply any production migration before merging the code that needs it.
 - **Secrets live only in Vercel** (team `durw4rds-projects`, project `petanque-plekje`). Sync with `vercel env pull .env.local --yes` and never commit `.env*`; the repo is public. New keys: `vercel env add NAME --environment production,preview,development`, with the owner typing secret values themselves.
 
 ## Commands
@@ -37,7 +37,7 @@ Sign-in emails go out through Resend when `RESEND_API_KEY` is set. To get the li
 
 ## Where things go
 
-- UI strings: `lib/copy.ts`. The UI is English with French and Dutch flavour ("Carnet", "Jouer ici", "Fanny !").
+- UI strings: `lib/copy.ts`. The UI is English with French and Dutch flavour ("Carnet", "Jouer ici", "Fanny !"). Every French word is a `term(fr, en, note?)` and is rendered with `<Fr term={…} />` (`components/ui/fr.tsx`), which shows the English on hover, tap or long press. Words that read the same in English (Liste, Score, Photos) stay plain strings. New French terms show up in the Lexique on À propos automatically.
 - Design tokens: `app/globals.css` (`@theme`). Selects get their chevron from a global rule there; never ship the native arrow. Tailwind v4 runs through `@tailwindcss/postcss`.
 - Feature flags: `flags.ts`. A new flag also needs an entry in `scripts/ld-create-flags.ts`, a row in the README table and a safe default: the app must work with no LaunchDarkly configured.
 - Validation: zod schemas in `lib/validation.ts`. Stats: `lib/stats.ts`. Both have unit tests in `tests/`.
@@ -49,6 +49,8 @@ Sign-in emails go out through Resend when `RESEND_API_KEY` is set. To get the li
 - Public views show untagged players as "First L." and tagged players by @username (`lib/data/sessions.ts`).
 - The privacy page (`app/(main)/confidentialite`) says exactly what is stored and which services see it. Update it in the same change whenever that changes: new data, a new third-party service, a new cookie.
 - The Amsterdam sync never deletes spots. Missing ones are marked inactive so their reviews and games survive. Keep slugs stable.
+- Players can add pitches (`spots.source = 'community'`). The sync only ever deactivates `source = 'amsterdam'` rows; keep it that way, and keep `scripts/reset-spots.ts` refusing to run while community pitches exist.
+- Pitch photos (`spot_photos`) are public but still private Blob objects, served only by `app/api/spot-photos/[id]` while `status = 'published'`. Pitch descriptions and photos log every change in `spot_edits`; the owner undoes things with `POST /api/moderate` (see the README).
 
 ## Gotchas
 

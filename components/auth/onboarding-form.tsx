@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { saveProfile, type ProfileState } from "@/app/(auth)/bienvenue/actions";
 import { cn } from "@/lib/cn";
+import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 
 export function OnboardingForm({ next, defaultName }: { next: string; defaultName: string }) {
@@ -17,7 +18,9 @@ export function OnboardingForm({ next, defaultName }: { next: string; defaultNam
 
   return (
     <form action={action}>
-      <h1 className="text-4xl font-semibold">{copy.auth.welcome}</h1>
+      <h1 className="text-4xl font-semibold">
+        <Fr term={copy.auth.welcome} />
+      </h1>
       <p className="mt-2 text-ink-2">Two quick things before your first game.</p>
       <input type="hidden" name="next" value={next} />
 

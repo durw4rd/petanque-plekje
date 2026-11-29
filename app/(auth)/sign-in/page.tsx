@@ -8,7 +8,7 @@ import { getSessionUser } from "@/lib/session";
 import { safeNext } from "@/lib/site";
 import { authProviders } from "@/flags";
 
-export const metadata: Metadata = { title: copy.auth.signIn, robots: { index: false } };
+export const metadata: Metadata = { title: copy.auth.signIn.fr, robots: { index: false } };
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (

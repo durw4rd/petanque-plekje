@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { deleteReview, saveReview, type ActionState } from "@/app/(main)/spots/[slug]/actions";
 import { cn } from "@/lib/cn";
+import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 import { REVIEW_MAX } from "@/lib/validation";
 
@@ -82,7 +83,7 @@ export function ReviewForm({ spotId, existing }: Props) {
         <div className="flex gap-2">
           {existing && (
             <button type="button" onClick={() => setEditing(false)} className="h-10 rounded-full px-4 text-sm text-ink-2 hover:bg-paper-2">
-              {copy.log.back}
+              <Fr term={copy.log.back} />
             </button>
           )}
           <button
@@ -90,7 +91,7 @@ export function ReviewForm({ spotId, existing }: Props) {
             disabled={pending || rating === 0}
             className="h-10 rounded-full bg-ink px-5 text-sm font-semibold text-paper transition-opacity disabled:opacity-40"
           >
-            {pending ? copy.log.saving : copy.reviews.save}
+            {pending ? copy.log.saving : <Fr term={copy.reviews.save} />}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { insideMapBounds } from "./geo";
 
 export const REVIEW_MAX = 1000;
 export const COMMENT_MAX = 1500;
@@ -87,3 +88,71 @@ export function formatFor(teamA: number, teamB: number): "tete-a-tete" | "double
   if (teamA !== teamB) return "libre";
   return teamA === 1 ? "tete-a-tete" : teamA === 2 ? "doublette" : teamA === 3 ? "triplette" : "libre";
 }
+
+/* ------------------------------------------------------------------ */
+/* What players add to pitches                                         */
+/* ------------------------------------------------------------------ */
+
+export const SPOT_NAME_MAX = 80;
+export const DESCRIPTION_MAX = 1000;
+/** Surfaces as the city's data spells them; `surfaceLabel` in lib/format.ts shows them in English. */
+export const SPOT_SURFACES = ["Gravel", "Grind", "Zand"] as const;
+/** A new pitch closer than this to an active one is refused as a duplicate. */
+export const DUPLICATE_BLOCK_M = 25;
+/** Within this distance the form asks "already on the map?" but lets you carry on. */
+export const DUPLICATE_WARN_M = 100;
+export const SPOTS_PER_USER_PER_DAY = 5;
+export const SPOT_PHOTOS_PER_USER = 6;
+export const SPOT_PHOTOS_MAX = 40;
+export const SPOT_PHOTO_MAX_MB = 8;
+/** Pitch photo files one player may upload in a day, attached or not. */
+export const SPOT_UPLOADS_PER_DAY = 30;
+/** Every pitch photo file a player has uploaded lives under this prefix. */
+export const userSpotPhotoPrefix = (userId: string) => `spot-photos/${userId}/`;
+/** Where a player's photos of one pitch go in Blob. The user id in the path is what proves who uploaded a file. */
+export const spotPhotoPrefix = (spotId: string, userId: string) => `${userSpotPhotoPrefix(userId)}${spotId}/`;
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep it under ${max} characters.`)
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null));
+
+export const spotInput = z
+  .object({
+    name: z.string().trim().min(3, "Give the pitch a name.").max(SPOT_NAME_MAX, `At most ${SPOT_NAME_MAX} characters.`),
+    lat: z.coerce.number(),
+    lng: z.coerce.number(),
+    pitchCount: z.coerce.number().int().min(1, "At least one pitch.").max(20, "At most 20 pitches."),
+    surface: z
+      .enum(SPOT_SURFACES)
+      .optional()
+      .nullable()
+      .transform((v) => v ?? null),
+    description: optionalText(DESCRIPTION_MAX),
+  })
+  .refine((s) => insideMapBounds(s), { message: "That's outside Amsterdam.", path: ["lat"] });
+export type SpotInput = z.input<typeof spotInput>;
+
+export const spotDescriptionInput = z.object({
+  spotId: z.uuid(),
+  description: optionalText(DESCRIPTION_MAX),
+});
+
+/** What the browser reports after uploading pitch photos straight to Blob. */
+export const attachPhotosInput = z.object({
+  spotId: z.uuid(),
+  photos: z
+    .array(
+      z.object({
+        pathname: z.string().min(1).max(300),
+        width: z.number().int().min(1).max(10_000),
+        height: z.number().int().min(1).max(10_000),
+      }),
+    )
+    .min(1)
+    .max(SPOT_PHOTOS_PER_USER),
+});

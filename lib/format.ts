@@ -27,6 +27,6 @@ export function surfaceLabel(surface: string | null): string | null {
   return surface
     .split(",")
     .map((s) => s.trim())
-    .map((s) => ({ Gravel: "Gravel", Grind: "Fine gravel" })[s] ?? s)
+    .map((s) => ({ Gravel: "Gravel", Grind: "Fine gravel", Zand: "Sand" })[s] ?? s)
     .join(", ");
 }

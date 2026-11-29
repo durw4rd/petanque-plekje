@@ -95,6 +95,18 @@ describe("assignSlugs", () => {
     );
     expect(out.map((s) => s.slug)).toEqual(["merwedeplein", "merwedeplein-2222", "old-slug"]);
   });
+
+  it("gives a community pitch a slug that doesn't collide with a city pitch", () => {
+    const base = { kind: "public" as const, lat: 0, lng: 0, pitchCount: 1, surface: null, areaM2: null, yearBuilt: null, raw: {} };
+    const [spot] = assignSlugs(
+      [{ ...base, sourceKey: "community:6f1c2b8e-1a2b-4c3d-8e9f-0a1b2c3dbeef", name: "Westerpark" }],
+      new Map([
+        ["park:1", "westerpark"],
+        ["speelplek:9", "westerpark-beef"],
+      ]),
+    );
+    expect(spot.slug).toBe("westerpark-beef-2");
+  });
 });
 
 describe("clubs", () => {

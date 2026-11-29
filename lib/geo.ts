@@ -7,6 +7,15 @@ export const AMSTERDAM_BOUNDS: [[number, number], [number, number]] = [
   [5.1, 52.44],
 ];
 
+/** How far the map pans past the city, and where a new pitch may be placed: [[west, south], [east, north]]. */
+export const MAP_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [AMSTERDAM_BOUNDS[0][0] - 0.15, AMSTERDAM_BOUNDS[0][1] - 0.08],
+  [AMSTERDAM_BOUNDS[1][0] + 0.15, AMSTERDAM_BOUNDS[1][1] + 0.08],
+];
+
+export const insideMapBounds = ({ lat, lng }: LatLng) =>
+  lng >= MAP_MAX_BOUNDS[0][0] && lng <= MAP_MAX_BOUNDS[1][0] && lat >= MAP_MAX_BOUNDS[0][1] && lat <= MAP_MAX_BOUNDS[1][1];
+
 const EARTH_RADIUS_M = 6_371_008.8;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 

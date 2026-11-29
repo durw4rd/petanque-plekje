@@ -7,26 +7,44 @@ import { ReviewForm } from "@/components/reviews/review-form";
 import { ReviewList } from "@/components/reviews/review-list";
 import { SessionCard } from "@/components/sessions/session-card";
 import { RatingBoules } from "@/components/spots/rating-boules";
+import { SpotDescription } from "@/components/spots/spot-description";
+import { SpotPhotos } from "@/components/spots/spot-photos";
 import { DistanceChip, ShareButton, SpotMiniMap, SpotTabs } from "@/components/spots/spot-client-bits";
+import { Fr } from "@/components/ui/fr";
 import { ChevronLeft } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
 import { getReviews } from "@/lib/data/reviews";
 import { getSpotSessions } from "@/lib/data/sessions";
-import { getSpotBySlug, getSpots, getSpotSlugs, type SpotSummary } from "@/lib/data/spots";
+import {
+  getSpotBySlug,
+  getSpotDetails,
+  getSpotPhotoCounts,
+  getSpotPhotos,
+  getSpots,
+  getSpotSlugs,
+  type SpotSummary,
+} from "@/lib/data/spots";
 import { surfaceLabel } from "@/lib/format";
 import { directionsUrl, haversine } from "@/lib/geo";
 import { getSessionUser } from "@/lib/session";
-import { mapStyleFlag, reviewsEnabled, sessionLoggingEnabled } from "@/flags";
+import { SPOT_PHOTOS_MAX, SPOT_PHOTOS_PER_USER } from "@/lib/validation";
+import { contributionsEnabled, mapStyleFlag, reviewsEnabled, sessionLoggingEnabled } from "@/flags";
 
 export async function generateStaticParams() {
   const slugs = await getSpotSlugs();
   return slugs.map((slug) => ({ slug }));
 }
 
+/**
+ * A community pitch taken down by moderation is gone, games or not. City pitches that left the
+ * city's data stay reachable, so old links and their games keep working.
+ */
+const isHidden = (spot: SpotSummary) => !spot.isActive && spot.source === "community";
+
 export async function generateMetadata({ params }: PageProps<"/spots/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const spot = await getSpotBySlug(slug);
-  if (!spot) return {};
+  if (!spot || isHidden(spot)) return {};
   const place = [spot.buurt, spot.stadsdeel].filter(Boolean).join(", ");
   return {
     title: spot.name,
@@ -47,7 +65,7 @@ export default function SpotPage({ params }: PageProps<"/spots/[slug]">) {
 async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params">) {
   const { slug } = await params;
   const spot = await getSpotBySlug(slug);
-  if (!spot) notFound();
+  if (!spot || isHidden(spot)) notFound();
   const all = await getSpots();
   const neighbours = all
     .filter((s) => s.id !== spot.id)
@@ -74,7 +92,8 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
       <article className="mx-auto max-w-2xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
         <header className="pt-5">
           <p className="text-[11px] font-medium tracking-[0.14em] text-terra uppercase">
-            {spot.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public} · {copy.spot.pitches(spot.pitchCount)}
+            {spot.source === "community" ? copy.spot.community : spot.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public} ·{" "}
+            {copy.spot.pitches(spot.pitchCount)}
           </p>
           <h1 className="mt-1 text-[2.1rem] leading-[1.05] font-semibold text-balance">{spot.name}</h1>
           {place && <p className="mt-1.5 text-ink-2">{place}</p>}
@@ -83,7 +102,7 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
               <RatingBoules value={spot.avgRating} size="md" />
               <span className="text-ink-3">
                 {spot.avgRating != null ? `${String(spot.avgRating).replace(".", ",")} · ` : ""}
-                {spot.reviewCount ? copy.reviews.count(spot.reviewCount) : copy.spot.noReviews}
+                <Fr term={spot.reviewCount ? copy.reviews.count(spot.reviewCount) : copy.spot.noReviews} />
               </span>
             </span>
             <DistanceChip to={spot} />
@@ -100,7 +119,7 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
             rel="noopener"
             className="flex h-12 items-center justify-center rounded-full border border-ink/15 font-medium hover:border-ink/30"
           >
-            {copy.spot.directions}
+            <Fr term={copy.spot.directions} />
           </a>
           <ShareButton title={`${spot.name} · Plekje`} className="col-span-2 sm:col-span-1" />
         </div>
@@ -166,7 +185,7 @@ async function PlayHere({ slug }: { slug: string }) {
       href={`/partie/nouvelle?spot=${slug}`}
       className="flex h-12 items-center justify-center rounded-full bg-terra font-semibold text-paper hover:bg-terra-dark"
     >
-      {copy.spot.playHere}
+      <Fr term={copy.spot.playHere} />
     </Link>
   );
 }
@@ -182,7 +201,10 @@ function InfoPanel({ spot, neighbours }: { spot: SpotSummary; neighbours: { s: S
   ].filter(Boolean) as [string, string][];
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">
+      <Suspense fallback={<PanelSkeleton />}>
+        <Contributions spot={spot} />
+      </Suspense>
+      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">
         {facts.map(([k, v], i) => (
           <div key={k} className={`bg-card px-4 py-3 ${i === facts.length - 1 && facts.length % 2 ? "col-span-2" : ""}`}>
             <dt className="text-xs text-ink-3">{k}</dt>
@@ -190,12 +212,14 @@ function InfoPanel({ spot, neighbours }: { spot: SpotSummary; neighbours: { s: S
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-ink-3">{copy.spot.source}</p>
+      <Suspense fallback={<p className="mt-3 h-4 text-xs text-ink-3" />}>
+        <SourceLine spot={spot} />
+      </Suspense>
 
       {neighbours.length > 0 && (
         <section className="mt-8">
           <CrossDivider />
-          <h2 className="mt-6 text-xl font-semibold">Nearby pitches</h2>
+          <h2 className="mt-6 text-xl font-semibold">{copy.spot.nearby}</h2>
           <ul className="mt-3 flex flex-col gap-2">
             {neighbours.map(({ s, d }) => (
               <li key={s.id}>
@@ -216,6 +240,51 @@ function InfoPanel({ spot, neighbours }: { spot: SpotSummary; neighbours: { s: S
       )}
     </div>
   );
+}
+
+/** What players wrote and photographed. Anyone signed in can add to it while `contributions-enabled` is on. */
+async function Contributions({ spot }: { spot: SpotSummary }) {
+  const [details, photos, user, enabled] = await Promise.all([
+    getSpotDetails(spot.id),
+    getSpotPhotos(spot.id),
+    getSessionUser(),
+    contributionsEnabled(),
+  ]);
+  const counts = await getSpotPhotoCounts(spot.id, user?.id ?? null);
+  const signInHref = `/sign-in?next=/spots/${spot.slug}`;
+  const canEdit = Boolean(user) && enabled && spot.isActive;
+  const mine = user ? photos.filter((p) => p.userId === user.id).map((p) => p.id) : [];
+  const room = Math.max(0, Math.min(SPOT_PHOTOS_PER_USER - counts.mine, SPOT_PHOTOS_MAX - counts.all));
+  return (
+    <div className="flex flex-col gap-8">
+      {user && !enabled && <p className="rounded-2xl bg-paper-2 px-4 py-3 text-sm text-ink-2">{copy.spot.contributionsPaused}</p>}
+      <SpotDescription
+        spotId={spot.id}
+        description={details.description}
+        editedBy={details.descriptionEditedBy}
+        editedAt={details.descriptionEditedAt}
+        canEdit={canEdit}
+        signedIn={Boolean(user)}
+        signInHref={signInHref}
+      />
+      <SpotPhotos
+        spotId={spot.id}
+        viewerId={user?.id ?? null}
+        photos={photos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: copy.spot.photoBy(p.by) }))}
+        mine={mine}
+        room={room}
+        canAdd={canEdit}
+        signedIn={Boolean(user)}
+        signInHref={signInHref}
+      />
+    </div>
+  );
+}
+
+async function SourceLine({ spot }: { spot: SpotSummary }) {
+  if (spot.source !== "community") return <p className="mt-3 text-xs text-ink-3">{copy.spot.source}</p>;
+  const { addedBy } = await getSpotDetails(spot.id);
+  return <p className="mt-3 text-xs text-ink-3">{addedBy ? copy.spot.addedBy(addedBy) : copy.spot.community}</p>;
 }
 
 async function ReviewsPanel({ spot }: { spot: SpotSummary }) {
@@ -249,7 +318,7 @@ async function GamesPanel({ spot }: { spot: SpotSummary }) {
       <div className="py-6 text-center">
         <p className="font-display text-lg text-ink-2 italic">{copy.spot.noGamesYet}</p>
         <Link href={`/partie/nouvelle?spot=${spot.slug}`} className="mt-2 inline-block text-sm font-medium text-terra">
-          {copy.log.title} →
+          <Fr term={copy.log.title} /> →
         </Link>
       </div>
     );

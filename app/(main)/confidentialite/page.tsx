@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CrossDivider, GableLine } from "@/components/brand/gable-line";
+import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 
 export const metadata: Metadata = {
-  title: copy.privacy.title,
+  title: copy.privacy.title.fr,
   description: "What Plekje stores about you, who can see it, and how to get it deleted.",
 };
 
@@ -20,7 +21,9 @@ export default function PrivacyPage() {
   return (
     <div className="h-full overflow-y-auto">
       <article className="mx-auto max-w-xl px-5 pt-[calc(2rem+env(safe-area-inset-top))] pb-10 md:px-8 md:pt-12">
-        <h1 className="text-4xl font-semibold">{copy.privacy.title}</h1>
+        <h1 className="text-4xl font-semibold">
+          <Fr term={copy.privacy.title} />
+        </h1>
         <p className="mt-2 text-sm text-ink-3">Privacy policy · last updated {copy.privacy.updated}</p>
         <p className="mt-4 text-lg leading-relaxed text-ink-2">
           Plekje is a personal, non-commercial project. It keeps only what it needs to run your account and your carnet, and never sells or
@@ -34,7 +37,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-medium text-ink">What you add:</strong> reviews (a rating and an optional comment), the games you log
-            (pitch, date, the names of the players you enter, scores, a comment and photos) and the players in your roster.
+            (pitch, date, the names of the players you enter, scores, a comment and photos) and the players in your roster. Also any
+            pitches you add to the map, the pitch descriptions you write and the pitch photos you upload, with a history of who changed
+            what.
           </li>
           <li>
             <strong className="font-medium text-ink">Cookies:</strong> one keeps you signed in, one holds an anonymous ID that decides which
@@ -44,6 +49,11 @@ export default function PrivacyPage() {
 
         <Section title="What other people can see">
           <li>Reviews show your first name, username and profile photo.</li>
+          <li>
+            Pitches you add, pitch descriptions and pitch photos are public, credited to your @username (or your first name and
+            initial if you haven&apos;t picked one). Photos are shrunk in your browser before upload, which also removes their
+            location data.
+          </li>
           <li>
             Games are public unless you mark them private. In a public game, players linked to a Plekje account appear by their
             @username; everyone else is shortened to a first name and initial.
@@ -61,6 +71,10 @@ export default function PrivacyPage() {
 
         <Section title="Services Plekje uses">
           <li>Vercel: hosting and photo storage (Frankfurt, EU)</li>
+          <li>
+            Gemeente Amsterdam open data: when you add a pitch, its coordinates (not anything about you) are sent to look up the
+            neighbourhood name
+          </li>
           <li>Neon: the database (Frankfurt, EU)</li>
           <li>Resend: sends sign-in emails (Ireland, EU)</li>
           <li>Google: only if you sign in with Google</li>
@@ -70,6 +84,10 @@ export default function PrivacyPage() {
 
         <Section title="Keeping and deleting">
           <li>You can edit or delete your reviews and games at any time. Deleting a game deletes its photos too.</li>
+          <li>
+            You can delete the pitch photos you uploaded at any time. Pitches you added and descriptions you wrote stay on the map if
+            you delete your account, without your name.
+          </li>
           <li>Sign-in links expire after 10 minutes; a sign-in lasts 60 days.</li>
           <li>To delete your account and everything in it, email {mail}. It will be done within 30 days.</li>
         </Section>
@@ -91,7 +109,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Link href="/a-propos" className="mt-10 inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-paper">
-          {copy.about.title}
+          <Fr term={copy.about.title} />
         </Link>
       </article>
       <GableLine className="h-32" />

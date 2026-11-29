@@ -2,6 +2,7 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { countRows, syncAmsterdamData } from "@/lib/amsterdam/sync";
+import { hasOwnerSecret } from "@/lib/cron-auth";
 import { dataSources } from "@/flags";
 
 /**
@@ -9,8 +10,7 @@ import { dataSources } from "@/flags";
  * Called nightly by the Vercel Schedule in vercel.ts, or by hand with the secret.
  */
 async function handle(request: Request) {
-  const secret = process.env.SYNC_SECRET ?? process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!hasOwnerSecret(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const started = performance.now();
