@@ -27,10 +27,13 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
+/** Hidden community pitches disappear; city pitches that left the data stay, so old links and games keep working. */
+const isHidden = (spot: SpotSummary) => !spot.isActive && spot.source === "community" && spot.publicSessionCount === 0;
+
 export async function generateMetadata({ params }: PageProps<"/spots/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const spot = await getSpotBySlug(slug);
-  if (!spot) return {};
+  if (!spot || isHidden(spot)) return {};
   const place = [spot.buurt, spot.stadsdeel].filter(Boolean).join(", ");
   return {
     title: spot.name,
@@ -51,8 +54,7 @@ export default function SpotPage({ params }: PageProps<"/spots/[slug]">) {
 async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params">) {
   const { slug } = await params;
   const spot = await getSpotBySlug(slug);
-  // Hidden community pitches disappear; city pitches that left the data stay, so old links and games keep working.
-  if (!spot || (!spot.isActive && spot.source === "community" && spot.publicSessionCount === 0)) notFound();
+  if (!spot || isHidden(spot)) notFound();
   const all = await getSpots();
   const neighbours = all
     .filter((s) => s.id !== spot.id)
