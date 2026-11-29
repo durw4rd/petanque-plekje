@@ -97,50 +97,79 @@ select:not([multiple]):not([size]) {
 }
 
 /*
- * French words with an English hint (components/ui/fr.tsx): a quiet dotted underline, and a
- * small ink bubble in the top layer. The popover's UA styles centre it; we place it by hand.
+ * French words that turn into English now and then (components/ui/fr.tsx). Both texts share one
+ * grid cell, so nothing moves. Inside links, buttons and tabs the word flips like a card; in
+ * headings and running text it crossfades. The reduced-motion rule below makes either instant.
  */
-.fr-term {
+.fr-hint {
+  display: inline-grid;
+  justify-items: start;
+  vertical-align: bottom;
+}
+.fr-face {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.fr-fr {
   text-decoration-line: underline;
   text-decoration-style: dotted;
   text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in oklab, currentColor 50%, transparent);
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
   text-underline-offset: 0.22em;
 }
-.fr-hint:not([data-in-control]) {
+.fr-en {
+  font-style: italic;
+}
+.fr-hint:not(:is(a, button, [role="tab"], label, summary) .fr-hint) {
   cursor: help;
 }
-.fr-hint:not([data-in-control]):focus-visible {
+.fr-hint:focus-visible {
   outline-offset: 1px;
   border-radius: 2px;
 }
-.fr-hint[data-in-control] {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
+
+/* Running text and headings: crossfade, the English rising a touch. */
+.fr-hint .fr-face {
+  transition:
+    opacity 0.45s var(--ease-out-soft),
+    transform 0.45s var(--ease-out-soft);
 }
-.fr-bubble {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  border: 0;
-  overflow: visible;
-  max-width: min(16rem, calc(100vw - 16px));
-  padding: 0.4rem 0.65rem;
-  border-radius: 0.6rem;
-  background: var(--color-ink);
-  color: var(--color-paper);
-  box-shadow: var(--shadow-float);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 1.3;
-  letter-spacing: normal;
-  text-align: left;
-  text-transform: none;
-  white-space: normal;
-  pointer-events: auto;
+.fr-hint .fr-en {
+  opacity: 0;
+  transform: translateY(0.15em);
+}
+.fr-hint[data-english] .fr-fr {
+  opacity: 0;
+  transform: translateY(-0.15em);
+}
+.fr-hint[data-english] .fr-en {
+  opacity: 1;
+  transform: none;
+}
+
+/* Links, buttons, tabs: a card flip around the horizontal axis. */
+:is(a, button, [role="tab"], label, summary) .fr-hint {
+  justify-items: center;
+  perspective: 30em;
+}
+:is(a, button, [role="tab"], label, summary) .fr-hint .fr-face {
+  backface-visibility: hidden;
+  transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+:is(a, button, [role="tab"], label, summary) .fr-hint .fr-fr {
+  opacity: 1;
+  transform: rotateX(0deg);
+}
+:is(a, button, [role="tab"], label, summary) .fr-hint .fr-en {
+  opacity: 1;
+  transform: rotateX(-180deg);
+}
+:is(a, button, [role="tab"], label, summary) .fr-hint[data-english] .fr-fr {
+  opacity: 1;
+  transform: rotateX(180deg);
+}
+:is(a, button, [role="tab"], label, summary) .fr-hint[data-english] .fr-en {
+  transform: rotateX(0deg);
 }
 
 /* MapLibre: quiet, on-brand controls and attribution. */

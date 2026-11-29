@@ -234,7 +234,7 @@ export const copy = {
 
   gloss: {
     hello: term("Bonjour !", "hello!"),
-    tip: "Dotted words are French. Tap one, or press and hold a button, to see the English.",
+    tip: "Dotted words are French: every few seconds one turns into English. Hover or tap one to see it sooner.",
     dismiss: "Got it",
   },
 
