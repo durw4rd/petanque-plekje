@@ -43,45 +43,37 @@ export async function addSpot(raw: SpotInput): Promise<AddSpotResult> {
   const lng = round6(input.lng);
   const name = cleanName(input.name) || input.name;
 
-  // A box of roughly 110 m by 100 m around the pin, then the exact distance.
-  const close = await db
-    .select({ name: spots.name, slug: spots.slug, lat: spots.lat, lng: spots.lng })
-    .from(spots)
-    .where(and(eq(spots.isActive, true), sql`abs(${spots.lat} - ${lat}) < 0.001 and abs(${spots.lng} - ${lng}) < 0.0015`));
-  const dupe = close.find((s) => haversine(s, { lat, lng }) < DUPLICATE_BLOCK_M);
-  if (dupe) {
-    return { ok: false, error: `${dupe.name} is already on the map right here.`, existing: { name: dupe.name, slug: dupe.slug } };
-  }
-
-  const [{ n }] = await db
-    .select({ n: count() })
-    .from(spots)
-    .where(and(eq(spots.addedBy, me.id), gte(spots.createdAt, new Date(Date.now() - 24 * 3600_000))));
-  if (n >= SPOTS_PER_USER_PER_DAY) return { ok: false, error: "That's a lot of new pitches for one day. Try again tomorrow." };
-
-  const existing = await db.select({ sourceKey: spots.sourceKey, slug: spots.slug }).from(spots);
-  const [spot] = assignSlugs(
-    [
-      {
-        sourceKey: `community:${randomUUID()}`,
-        kind: "public",
-        name,
-        lat,
-        lng,
-        pitchCount: input.pitchCount,
-        surface: input.surface,
-        areaM2: null,
-        yearBuilt: null,
-        raw: {},
-      },
-    ],
-    new Map(existing.map((s) => [s.sourceKey, s.slug])),
-  );
+  // Answer the common refusals before the slow neighbourhood lookup; they're checked again under the lock.
+  const early = await refusal(db, me.id, lat, lng);
+  if (early) return early;
   const hood = await neighbourhoodOf(lat, lng);
   const now = new Date();
 
   try {
-    await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx): Promise<AddSpotResult> => {
+      // One pitch is added at a time, so two people can't both pass the duplicate and daily checks.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('plekje:add-spot'))`);
+      const refused = await refusal(tx, me.id, lat, lng);
+      if (refused) return refused;
+
+      const existing = await tx.select({ sourceKey: spots.sourceKey, slug: spots.slug }).from(spots);
+      const [spot] = assignSlugs(
+        [
+          {
+            sourceKey: `community:${randomUUID()}`,
+            kind: "public",
+            name,
+            lat,
+            lng,
+            pitchCount: input.pitchCount,
+            surface: input.surface,
+            areaM2: null,
+            yearBuilt: null,
+            raw: {},
+          },
+        ],
+        new Map(existing.map((s) => [s.sourceKey, s.slug])),
+      );
       const [row] = await tx
         .insert(spots)
         .values({
@@ -100,14 +92,46 @@ export async function addSpot(raw: SpotInput): Promise<AddSpotResult> {
         spotId: row.id,
         userId: me.id,
         kind: "create",
-        after: { name, lat, lng, pitchCount: input.pitchCount, surface: input.surface, description: input.description },
+        after: { name, lat, lng, pitchCount: input.pitchCount, surface: input.surface },
       });
+      // The first description is logged like any later edit, so the owner can undo it the same way.
+      if (input.description) {
+        await tx.insert(spotEdits).values({
+          spotId: row.id,
+          userId: me.id,
+          kind: "description",
+          before: { description: null },
+          after: { description: input.description },
+        });
+      }
+      return { ok: true, slug: spot.slug };
     });
+    if (!result.ok) return result;
+    updateTag("spots");
+    return result;
   } catch (e) {
     console.error("[addSpot] failed", e);
     return { ok: false, error: "Couldn't add the pitch. Try again." };
   }
+}
 
-  updateTag("spots");
-  return { ok: true, slug: spot.slug };
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Why a pitch can't be added here and now: another pitch within 25 m, or the daily limit. */
+async function refusal(q: typeof db | Tx, userId: string, lat: number, lng: number): Promise<AddSpotResult | null> {
+  // A box of roughly 110 m by 100 m around the pin, then the exact distance.
+  const close = await q
+    .select({ name: spots.name, slug: spots.slug, lat: spots.lat, lng: spots.lng })
+    .from(spots)
+    .where(and(eq(spots.isActive, true), sql`abs(${spots.lat} - ${lat}) < 0.001 and abs(${spots.lng} - ${lng}) < 0.0015`));
+  const dupe = close.find((s) => haversine(s, { lat, lng }) < DUPLICATE_BLOCK_M);
+  if (dupe) {
+    return { ok: false, error: `${dupe.name} is already on the map right here.`, existing: { name: dupe.name, slug: dupe.slug } };
+  }
+  const [{ n }] = await q
+    .select({ n: count() })
+    .from(spots)
+    .where(and(eq(spots.addedBy, userId), gte(spots.createdAt, new Date(Date.now() - 24 * 3600_000))));
+  if (n >= SPOTS_PER_USER_PER_DAY) return { ok: false, error: "That's a lot of new pitches for one day. Try again tomorrow." };
+  return null;
 }

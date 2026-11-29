@@ -105,6 +105,8 @@ export const SPOTS_PER_USER_PER_DAY = 5;
 export const SPOT_PHOTOS_PER_USER = 6;
 export const SPOT_PHOTOS_MAX = 40;
 export const SPOT_PHOTO_MAX_MB = 8;
+/** Where a player's pitch photos go in Blob. The user id in the path is what proves who uploaded a file. */
+export const spotPhotoPrefix = (spotId: string, userId: string) => `spots/${spotId}/${userId}/`;
 
 const optionalText = (max: number) =>
   z

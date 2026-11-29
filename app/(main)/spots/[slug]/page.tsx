@@ -257,6 +257,7 @@ async function Contributions({ spot }: { spot: SpotSummary }) {
       />
       <SpotPhotos
         spotId={spot.id}
+        viewerId={user?.id ?? null}
         photos={photos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: copy.spot.photoBy(p.by) }))}
         mine={mine}
         room={room}

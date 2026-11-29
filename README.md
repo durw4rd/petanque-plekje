@@ -74,6 +74,8 @@ Pushes to `main` deploy to production at https://petanque-plekje.vercel.app; oth
 
 Without LaunchDarkly env vars every flag serves its default, so the app always runs.
 
+The three `*-enabled` flags are kill switches: they serve `false` while their targeting is off, so switching one off in LaunchDarkly pauses the feature. `scripts/ld-create-flags.ts` turns them on as it creates them.
+
 ## Contributions and moderation
 
 Signed-in players can add pitches the city's data misses (`/terrain/nouveau`), write a pitch description and upload public pitch photos. All of it goes live straight away, credited to the player, and every change is recorded in `spot_edits` (who, what, before and after). Community pitches have `spots.source = 'community'`; the nightly sync never deactivates them. The `contributions-enabled` flag pauses adding; reading keeps working.

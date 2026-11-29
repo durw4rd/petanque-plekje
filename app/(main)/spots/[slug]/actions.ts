@@ -1,13 +1,13 @@
 "use server";
 
 import { del, head } from "@vercel/blob";
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, count, eq, gte, inArray } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db } from "@/db";
 import { reviews, spotEdits, spotPhotos, spots } from "@/db/schema";
 import type { UploadedPhoto } from "@/app/(main)/partie/actions";
 import { getSessionUser } from "@/lib/session";
-import { reviewInput, SPOT_PHOTOS_MAX, SPOT_PHOTOS_PER_USER, spotDescriptionInput } from "@/lib/validation";
+import { reviewInput, SPOT_PHOTOS_MAX, SPOT_PHOTOS_PER_USER, spotDescriptionInput, spotPhotoPrefix } from "@/lib/validation";
 import { contributionsEnabled, reviewsEnabled } from "@/flags";
 
 export type ActionState = { ok: boolean; error?: string; fieldErrors?: Record<string, string[]> } | null;
@@ -62,14 +62,14 @@ export async function deleteReview(spotId: string): Promise<ActionState> {
 const EDITS_PER_DAY = 60;
 
 type Contributor = { id: string };
-type Spot = { id: string; slug: string; description: string | null };
+type Spot = { id: string; slug: string };
 
 async function canContribute(spotId: string): Promise<{ ok: true; me: Contributor; spot: Spot } | { ok: false; error: string }> {
   const me = await getSessionUser();
   if (!me) return { ok: false, error: "Sign in first." };
   if (!(await contributionsEnabled())) return { ok: false, error: "Adding to pitches is paused for the moment." };
   const [spot] = await db
-    .select({ id: spots.id, slug: spots.slug, description: spots.description, isActive: spots.isActive })
+    .select({ id: spots.id, slug: spots.slug, isActive: spots.isActive })
     .from(spots)
     .where(eq(spots.id, spotId));
   if (!spot || !spot.isActive) return { ok: false, error: "That pitch isn't on the map any more." };
@@ -78,7 +78,7 @@ async function canContribute(spotId: string): Promise<{ ok: true; me: Contributo
     .from(spotEdits)
     .where(and(eq(spotEdits.userId, me.id), gte(spotEdits.createdAt, new Date(Date.now() - 24 * 3600_000))));
   if (n >= EDITS_PER_DAY) return { ok: false, error: "That's a lot of changes for one day. Try again tomorrow." };
-  return { ok: true, me, spot };
+  return { ok: true, me, spot: { id: spot.id, slug: spot.slug } };
 }
 
 /** Writes the pitch description, wiki-style. An empty text clears it. */
@@ -89,9 +89,11 @@ export async function saveDescription(spotId: string, description: string): Prom
   if (!check.ok) return check;
   const { me, spot } = check;
   const next = parsed.data.description;
-  if (next === spot.description) return { ok: true };
 
-  await db.transaction(async (tx) => {
+  const changed = await db.transaction(async (tx) => {
+    // Lock the row, so concurrent edits each log the text they actually replaced.
+    const [row] = await tx.select({ description: spots.description }).from(spots).where(eq(spots.id, spot.id)).for("update");
+    if (!row || row.description === next) return false;
     await tx
       .update(spots)
       .set({ description: next, descriptionUpdatedBy: me.id, descriptionUpdatedAt: new Date() })
@@ -100,12 +102,15 @@ export async function saveDescription(spotId: string, description: string): Prom
       spotId: spot.id,
       userId: me.id,
       kind: "description",
-      before: { description: spot.description },
+      before: { description: row.description },
       after: { description: next },
     });
+    return true;
   });
-  updateTag(`spot-details:${spot.id}`);
-  updateTag(`spot:${spot.slug}`);
+  if (changed) {
+    updateTag(`spot-details:${spot.id}`);
+    updateTag(`spot:${spot.slug}`);
+  }
   return { ok: true };
 }
 
@@ -115,45 +120,52 @@ function photoTags(spot: { id: string; slug: string }) {
   updateTag("spots");
 }
 
-/** Records pitch photos the browser uploaded straight to the private Blob store. */
+/**
+ * Records pitch photos the browser uploaded straight to the private Blob store.
+ * Only the caller's own uploads count: they live under `spots/<spot>/<user>/`, a path the
+ * upload route issues tokens for to that user alone. Anything else in `photos` is ignored,
+ * never deleted, so nobody can remove or claim someone else's photo by naming its path.
+ */
 export async function attachSpotPhotos(spotId: string, photos: UploadedPhoto[]): Promise<ActionState> {
   const check = await canContribute(spotId);
-  if (!check.ok) {
-    // Don't leave unrecorded uploads behind.
-    await del(photos.filter((p) => p.pathname.startsWith(`spots/${spotId}/`)).map((p) => p.pathname)).catch(() => {});
-    return check;
-  }
+  if (!check.ok) return check;
   const { me, spot } = check;
-  const prefix = `spots/${spot.id}/`;
-  const [[mine], [all]] = await Promise.all([
-    db.select({ n: count() }).from(spotPhotos).where(and(eq(spotPhotos.spotId, spot.id), eq(spotPhotos.userId, me.id))),
-    db.select({ n: count() }).from(spotPhotos).where(eq(spotPhotos.spotId, spot.id)),
-  ]);
-  const room = Math.max(0, Math.min(SPOT_PHOTOS_PER_USER - mine.n, SPOT_PHOTOS_MAX - all.n));
+  const prefix = spotPhotoPrefix(spot.id, me.id);
+  const own = [...new Map(photos.filter((p) => p.pathname.startsWith(prefix)).map((p) => [p.pathname, p])).values()];
+  if (own.length === 0) return { ok: false, error: "Those photos didn't upload. Try again." };
 
-  const valid: UploadedPhoto[] = [];
-  const extra: string[] = [];
-  for (const p of photos) {
-    if (!p.pathname.startsWith(prefix)) continue;
-    if (valid.length >= room) {
-      extra.push(p.pathname);
-      continue;
-    }
-    if (await head(p.pathname).catch(() => null)) valid.push(p);
-  }
-  if (extra.length) await del(extra).catch(() => {});
-  if (valid.length) {
-    await db.transaction(async (tx) => {
+  const recorded = await db
+    .select({ pathname: spotPhotos.blobPathname })
+    .from(spotPhotos)
+    .where(inArray(spotPhotos.blobPathname, own.map((p) => p.pathname)));
+  const known = new Set(recorded.map((r) => r.pathname));
+  const uploaded: UploadedPhoto[] = [];
+  for (const p of own) if (!known.has(p.pathname) && (await head(p.pathname).catch(() => null))) uploaded.push(p);
+
+  const { added, extra } = await db.transaction(async (tx) => {
+    // Lock the pitch so two uploads at once can't both take the last free slot.
+    await tx.select({ id: spots.id }).from(spots).where(eq(spots.id, spot.id)).for("update");
+    const [mine] = await tx
+      .select({ n: count() })
+      .from(spotPhotos)
+      .where(and(eq(spotPhotos.spotId, spot.id), eq(spotPhotos.userId, me.id)));
+    const [all] = await tx.select({ n: count() }).from(spotPhotos).where(eq(spotPhotos.spotId, spot.id));
+    const room = Math.max(0, Math.min(SPOT_PHOTOS_PER_USER - mine.n, SPOT_PHOTOS_MAX - all.n));
+    const take = uploaded.slice(0, room);
+    if (take.length) {
       const rows = await tx
         .insert(spotPhotos)
-        .values(valid.map((p) => ({ spotId: spot.id, userId: me.id, blobPathname: p.pathname, width: Math.round(p.width), height: Math.round(p.height) })))
+        .values(take.map((p) => ({ spotId: spot.id, userId: me.id, blobPathname: p.pathname, width: Math.round(p.width), height: Math.round(p.height) })))
         .returning({ id: spotPhotos.id });
       await tx.insert(spotEdits).values(rows.map((r) => ({ spotId: spot.id, userId: me.id, kind: "photo_add" as const, after: { photoId: r.id } })));
-    });
-  }
+    }
+    return { added: take.length, extra: uploaded.slice(room).map((p) => p.pathname) };
+  });
+  // Over the cap: these are the caller's own uploads that were never recorded, so they go.
+  if (extra.length) await del(extra).catch(() => {});
   photoTags(spot);
-  return valid.length < photos.length
-    ? { ok: true, error: `Only ${valid.length} of ${photos.length} photos were added: at most ${SPOT_PHOTOS_PER_USER} each per pitch.` }
+  return added < photos.length
+    ? { ok: true, error: `Only ${added} of ${photos.length} photos were added: at most ${SPOT_PHOTOS_PER_USER} each per pitch.` }
     : { ok: true };
 }
 

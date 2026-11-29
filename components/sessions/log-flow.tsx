@@ -51,6 +51,8 @@ export type LogFlowProps = {
 };
 
 const DRAFT_KEY = "plekje:draft:new";
+/** Set when the player leaves to add a missing pitch, so the draft comes back with that pitch. */
+const ADDING_PITCH_KEY = "plekje:draft:adding-pitch";
 const STEPS = [copy.log.steps.where, copy.log.steps.who, copy.log.steps.score, copy.log.steps.notes];
 
 function localNow() {
@@ -110,12 +112,15 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
       if (Date.now() - savedAt > 1000 * 60 * 60 * 12) return localStorage.removeItem(DRAFT_KEY);
       if (JSON.stringify(saved) === JSON.stringify(initial)) return;
       const preset = spots.find((s) => s.slug === initialSpotSlug);
-      // A different pitch was chosen on purpose. A draft without a pitch takes the preset one: that's
-      // the player coming back from adding a missing pitch.
-      if (preset && saved.spotId && saved.spotId !== preset.id) return;
+      const backFromAdding = sessionStorage.getItem(ADDING_PITCH_KEY) === "1";
+      sessionStorage.removeItem(ADDING_PITCH_KEY);
+      // A different pitch was chosen on purpose, so the draft stays put, unless the player is coming
+      // back from adding a missing pitch: then the draft returns with the new pitch picked.
+      if (preset && saved.spotId && saved.spotId !== preset.id && !backFromAdding) return;
+      const takePreset = preset && (backFromAdding || !saved.spotId);
       // One-time restore from localStorage after hydration (the server can't know it).
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDraft(preset && !saved.spotId ? { ...saved, spotId: preset.id, step: Math.max(saved.step, 1) } : saved);
+      setDraft(takePreset ? { ...saved, spotId: preset.id, step: Math.max(saved.step, 1) } : saved);
       setRestored(true);
     } catch {}
     // Runs once on mount; `initial` is stable for the page's lifetime.
@@ -382,7 +387,11 @@ function StepWhere({ spots, draft, update }: { spots: LogSpot[]; draft: Draft; u
         </ul>
         <p className="mt-2 text-sm text-ink-3">
           {copy.addSpot.notListed}{" "}
-          <Link href="/terrain/nouveau?then=partie" className="font-medium text-terra hover:text-terra-dark">
+          <Link
+            href="/terrain/nouveau?then=partie"
+            onClick={() => sessionStorage.setItem(ADDING_PITCH_KEY, "1")}
+            className="font-medium text-terra hover:text-terra-dark"
+          >
             {copy.addSpot.addIt} →
           </Link>
         </p>

@@ -2,6 +2,7 @@
 
 import { upload } from "@vercel/blob/client";
 import type { UploadedPhoto } from "@/app/(main)/partie/actions";
+import { spotPhotoPrefix } from "@/lib/validation";
 
 export type PreparedPhoto = { blob: Blob; width: number; height: number; previewUrl: string };
 
@@ -36,8 +37,8 @@ export async function uploadSessionPhoto(sessionId: string, photo: PreparedPhoto
 }
 
 /** Uploads a public pitch photo to the private Blob store with a token from /api/spot-photos/upload. */
-export async function uploadSpotPhoto(spotId: string, photo: PreparedPhoto): Promise<UploadedPhoto> {
-  const result = await upload(`spots/${spotId}/photo.webp`, photo.blob, {
+export async function uploadSpotPhoto(spotId: string, userId: string, photo: PreparedPhoto): Promise<UploadedPhoto> {
+  const result = await upload(`${spotPhotoPrefix(spotId, userId)}photo.webp`, photo.blob, {
     access: "private",
     handleUploadUrl: "/api/spot-photos/upload",
     clientPayload: JSON.stringify({ spotId }),

@@ -17,7 +17,16 @@ if (!token) {
 }
 
 type Variation = { value: unknown; name: string; description?: string };
-type FlagDef = { key: string; name: string; description: string; variations: Variation[]; on: number; off: number };
+type FlagDef = {
+  key: string;
+  name: string;
+  description: string;
+  variations: Variation[];
+  on: number;
+  off: number;
+  /** Boolean kill switch: serves Off while its toggle is off, so the toggle is the pause button. Turned on as soon as it's created. */
+  killSwitch?: true;
+};
 
 const bool = (onName: string, offName: string): Variation[] => [
   { value: true, name: onName },
@@ -31,7 +40,8 @@ const FLAGS: FlagDef[] = [
     description: "Kill switch for posting reviews. Reading reviews keeps working.",
     variations: bool("On", "Off"),
     on: 0,
-    off: 0,
+    off: 1,
+    killSwitch: true,
   },
   {
     key: "session-logging-enabled",
@@ -39,7 +49,8 @@ const FLAGS: FlagDef[] = [
     description: "Shows the Partie tab and 'Jouer ici', and allows logging sessions.",
     variations: bool("On", "Off"),
     on: 0,
-    off: 0,
+    off: 1,
+    killSwitch: true,
   },
   {
     key: "contributions-enabled",
@@ -47,7 +58,8 @@ const FLAGS: FlagDef[] = [
     description: "Kill switch for adding pitches, editing pitch descriptions and uploading pitch photos. Reading keeps working.",
     variations: bool("On", "Off"),
     on: 0,
-    off: 0,
+    off: 1,
+    killSwitch: true,
   },
   {
     key: "session-settings",
@@ -164,11 +176,39 @@ async function main() {
       }),
     });
     if (res.status === 409) console.log(`= ${f.key} (exists)`);
-    else if (res.ok) console.log(`+ ${f.key}`);
-    else console.error(`! ${f.key}: ${res.status} ${await res.text()}`);
+    else if (res.ok) {
+      console.log(`+ ${f.key}`);
+      if (f.killSwitch) await turnOnEverywhere(f.key);
+    } else console.error(`! ${f.key}: ${res.status} ${await res.text()}`);
     await sleep(1500); // stay under LaunchDarkly's write rate limit
   }
-  console.log("\nTurn each flag on in the environments you use; while a flag is off it serves its first variation.");
+  console.log(
+    "\nKill switches (*-enabled) were turned on as they were created: switching one off pauses its feature." +
+      "\nTurn the other new flags on in the environments you use; while a flag is off it serves its off variation.",
+  );
+}
+
+/**
+ * New flags start with targeting off in every environment. A kill switch serves Off while it's
+ * off, so it's turned on right away; otherwise creating it would pause the feature.
+ */
+async function turnOnEverywhere(key: string) {
+  const envs = await ld(`/projects/${PROJECT}/environments`);
+  if (!envs.ok) {
+    console.error(`! ${key}: couldn't list environments (${envs.status}). Turn it on in every environment now, or it serves Off.`);
+    return;
+  }
+  const { items } = (await envs.json()) as { items: { key: string }[] };
+  for (const env of items) {
+    await sleep(1500);
+    const res = await ld(`/flags/${PROJECT}/${key}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json; domain-model=launchdarkly.semanticpatch" },
+      body: JSON.stringify({ environmentKey: env.key, instructions: [{ kind: "turnFlagOn" }] }),
+    });
+    if (res.ok) console.log(`  on in ${env.key}`);
+    else console.error(`! ${key}: still off in ${env.key} (${res.status}), so it serves Off there. Turn it on in LaunchDarkly now.`);
+  }
 }
 
 main().catch((e) => {

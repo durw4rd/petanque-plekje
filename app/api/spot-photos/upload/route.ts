@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { spotPhotos, spots } from "@/db/schema";
 import { getSessionUser } from "@/lib/session";
-import { SPOT_PHOTO_MAX_MB, SPOT_PHOTOS_MAX, SPOT_PHOTOS_PER_USER } from "@/lib/validation";
+import { SPOT_PHOTO_MAX_MB, SPOT_PHOTOS_MAX, SPOT_PHOTOS_PER_USER, spotPhotoPrefix } from "@/lib/validation";
 import { contributionsEnabled } from "@/flags";
 
 /**
@@ -23,7 +23,8 @@ export async function POST(request: Request) {
         if (!me) throw new Error("Sign in first.");
         if (!(await contributionsEnabled())) throw new Error("Adding photos is paused for the moment.");
         const { spotId } = JSON.parse(clientPayload ?? "{}") as { spotId?: string };
-        if (!spotId || !/^[0-9a-f-]{36}$/i.test(spotId) || !pathname.startsWith(`spots/${spotId}/`)) {
+        // The path must carry the uploader's id: attachSpotPhotos only accepts the caller's own folder.
+        if (!spotId || !/^[0-9a-f-]{36}$/i.test(spotId) || !pathname.startsWith(spotPhotoPrefix(spotId, me.id))) {
           throw new Error("Bad upload path.");
         }
         const [spot] = await db.select({ isActive: spots.isActive }).from(spots).where(eq(spots.id, spotId));

@@ -63,13 +63,15 @@ export async function POST(request: Request) {
 
     case "restore-description": {
       const [edit] = await db
-        .select({ spotId: spotEdits.spotId, before: spotEdits.before, slug: spots.slug, current: spots.description })
+        .select({ spotId: spotEdits.spotId, before: spotEdits.before, slug: spots.slug })
         .from(spotEdits)
         .innerJoin(spots, eq(spots.id, spotEdits.spotId))
         .where(and(eq(spotEdits.id, input.editId), eq(spotEdits.kind, "description")));
       if (!edit) return NextResponse.json({ error: "No description edit with that id" }, { status: 404 });
       const restored = (edit.before as { description?: string | null } | null)?.description ?? null;
       await db.transaction(async (tx) => {
+        // Lock the row and read the text inside the transaction, so the log records what was really replaced.
+        const [current] = await tx.select({ description: spots.description }).from(spots).where(eq(spots.id, edit.spotId)).for("update");
         await tx
           .update(spots)
           .set({ description: restored, descriptionUpdatedBy: null, descriptionUpdatedAt: new Date() })
@@ -77,7 +79,7 @@ export async function POST(request: Request) {
         await tx.insert(spotEdits).values({
           spotId: edit.spotId,
           kind: "moderation",
-          before: { description: edit.current },
+          before: { description: current?.description ?? null },
           after: { action: input.action, editId: input.editId, description: restored },
         });
       });

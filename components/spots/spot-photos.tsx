@@ -11,6 +11,8 @@ import { preparePhoto, uploadSpotPhoto } from "@/lib/photos-client";
 
 type Props = {
   spotId: string;
+  /** The signed-in viewer, whose own folder uploads go to. */
+  viewerId: string | null;
   photos: GridPhoto[];
   /** Photos this viewer added, which they may delete. */
   mine: string[];
@@ -22,21 +24,21 @@ type Props = {
 };
 
 /** Public photos of a pitch, and the button to add some. Photos are shrunk and stripped of EXIF in the browser. */
-export function SpotPhotos({ spotId, photos, mine, room, canAdd, signedIn, signInHref }: Props) {
+export function SpotPhotos({ spotId, viewerId, photos, mine, room, canAdd, signedIn, signInHref }: Props) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const onFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
+    if (!files?.length || !viewerId) return;
     setError(null);
     const picked = Array.from(files).slice(0, room);
     const uploaded = [];
     for (const [i, file] of picked.entries()) {
       setProgress(`Uploading photo ${i + 1} of ${picked.length}…`);
       try {
-        uploaded.push(await uploadSpotPhoto(spotId, await preparePhoto(file)));
+        uploaded.push(await uploadSpotPhoto(spotId, viewerId, await preparePhoto(file)));
       } catch (e) {
         setError(`A photo didn't upload: ${(e as Error).message}`);
       }
@@ -62,7 +64,7 @@ export function SpotPhotos({ spotId, photos, mine, room, canAdd, signedIn, signI
         <p className="mt-2 text-ink-2">{copy.spot.noPhotos}</p>
       )}
 
-      {canAdd && room > 0 ? (
+      {canAdd && viewerId && room > 0 ? (
         <div className="mt-3">
           <button
             type="button"
