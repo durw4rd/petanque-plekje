@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatFor, reviewInput, sessionInput, spotDescriptionInput, spotInput } from "@/lib/validation";
+import { attachPhotosInput, formatFor, reviewInput, sessionInput, spotDescriptionInput, spotInput } from "@/lib/validation";
 import { formatDistance, haversine } from "@/lib/geo";
 
 const SPOT = "3f1c2b8e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
@@ -89,5 +89,19 @@ describe("spotDescriptionInput", () => {
   });
   it("lets a description be cleared", () => {
     expect(spotDescriptionInput.parse({ spotId: SPOT, description: "" }).description).toBeNull();
+  });
+});
+
+describe("attachPhotosInput", () => {
+  const photo = { pathname: `spot-photos/u1/${SPOT}/photo-abc.webp`, width: 2048, height: 1536 };
+  it("accepts what the uploader reports", () => {
+    expect(attachPhotosInput.safeParse({ spotId: SPOT, photos: [photo] }).success).toBe(true);
+  });
+  it("rejects a bad pitch id, odd sizes and too many photos", () => {
+    expect(attachPhotosInput.safeParse({ spotId: "nope", photos: [photo] }).success).toBe(false);
+    expect(attachPhotosInput.safeParse({ spotId: SPOT, photos: [{ ...photo, width: 0 }] }).success).toBe(false);
+    expect(attachPhotosInput.safeParse({ spotId: SPOT, photos: [{ ...photo, width: "big" }] }).success).toBe(false);
+    expect(attachPhotosInput.safeParse({ spotId: SPOT, photos: Array(7).fill(photo) }).success).toBe(false);
+    expect(attachPhotosInput.safeParse({ spotId: SPOT, photos: [] }).success).toBe(false);
   });
 });

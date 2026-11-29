@@ -7,7 +7,15 @@ import { db } from "@/db";
 import { reviews, spotEdits, spotPhotos, spots } from "@/db/schema";
 import type { UploadedPhoto } from "@/app/(main)/partie/actions";
 import { getSessionUser } from "@/lib/session";
-import { reviewInput, SPOT_PHOTOS_MAX, SPOT_PHOTOS_PER_USER, spotDescriptionInput, spotPhotoPrefix } from "@/lib/validation";
+import { z } from "zod";
+import {
+  attachPhotosInput,
+  reviewInput,
+  SPOT_PHOTOS_MAX,
+  SPOT_PHOTOS_PER_USER,
+  spotDescriptionInput,
+  spotPhotoPrefix,
+} from "@/lib/validation";
 import { contributionsEnabled, reviewsEnabled } from "@/flags";
 
 export type ActionState = { ok: boolean; error?: string; fieldErrors?: Record<string, string[]> } | null;
@@ -126,7 +134,13 @@ function photoTags(spot: { id: string; slug: string }) {
  * upload route issues tokens for to that user alone. Anything else in `photos` is ignored,
  * never deleted, so nobody can remove or claim someone else's photo by naming its path.
  */
-export async function attachSpotPhotos(spotId: string, photos: UploadedPhoto[]): Promise<ActionState> {
+export async function attachSpotPhotos(rawSpotId: string, rawPhotos: UploadedPhoto[]): Promise<ActionState> {
+  const parsed = attachPhotosInput.safeParse({
+    spotId: rawSpotId,
+    photos: rawPhotos?.map?.((p) => ({ ...p, width: Math.round(p.width), height: Math.round(p.height) })),
+  });
+  if (!parsed.success) return { ok: false, error: "Those photos didn't upload. Try again." };
+  const { spotId, photos } = parsed.data;
   const check = await canContribute(spotId);
   if (!check.ok) return check;
   const { me, spot } = check;
@@ -166,7 +180,7 @@ export async function attachSpotPhotos(spotId: string, photos: UploadedPhoto[]):
     if (take.length) {
       const rows = await tx
         .insert(spotPhotos)
-        .values(take.map((p) => ({ spotId: spot.id, userId: me.id, blobPathname: p.pathname, width: Math.round(p.width), height: Math.round(p.height) })))
+        .values(take.map((p) => ({ spotId: spot.id, userId: me.id, blobPathname: p.pathname, width: p.width, height: p.height })))
         .returning({ id: spotPhotos.id });
       await tx.insert(spotEdits).values(rows.map((r) => ({ spotId: spot.id, userId: me.id, kind: "photo_add" as const, after: { photoId: r.id } })));
     }
@@ -184,6 +198,7 @@ export async function attachSpotPhotos(spotId: string, photos: UploadedPhoto[]):
 export async function deleteSpotPhoto(photoId: string): Promise<ActionState> {
   const me = await getSessionUser();
   if (!me) return { ok: false, error: "Sign in first." };
+  if (!z.uuid().safeParse(photoId).success) return { ok: false, error: "You can only delete photos you added." };
   const [row] = await db
     .select({ id: spotPhotos.id, pathname: spotPhotos.blobPathname, userId: spotPhotos.userId, spotId: spots.id, slug: spots.slug })
     .from(spotPhotos)

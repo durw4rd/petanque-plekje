@@ -141,3 +141,18 @@ export const spotDescriptionInput = z.object({
   spotId: z.uuid(),
   description: optionalText(DESCRIPTION_MAX),
 });
+
+/** What the browser reports after uploading pitch photos straight to Blob. */
+export const attachPhotosInput = z.object({
+  spotId: z.uuid(),
+  photos: z
+    .array(
+      z.object({
+        pathname: z.string().min(1).max(300),
+        width: z.number().int().min(1).max(10_000),
+        height: z.number().int().min(1).max(10_000),
+      }),
+    )
+    .min(1)
+    .max(SPOT_PHOTOS_PER_USER),
+});
