@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CrossDivider } from "@/components/brand/gable-line";
 import { Formats, GameRow } from "@/components/sessions/session-card";
-import { OwnerActions, PhotoGrid, UntagButton } from "@/components/sessions/session-actions";
+import { PhotoGrid } from "@/components/photos/photo-grid";
+import { OwnerActions, UntagButton } from "@/components/sessions/session-actions";
 import { Fr } from "@/components/ui/fr";
 import { ChevronLeft, LockIcon } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
@@ -84,7 +85,7 @@ async function SessionDetail({ params }: Pick<PageProps<"/sessions/[id]">, "para
 
       {s.photos.length > 0 && (
         <section className="mt-6">
-          <PhotoGrid photos={s.photos} canDelete={canEdit} />
+          <PhotoGrid photos={s.photos} kind="session" deletable={canEdit ? s.photos.map((p) => p.id) : []} />
         </section>
       )}
 

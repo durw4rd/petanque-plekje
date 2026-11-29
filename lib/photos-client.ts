@@ -34,3 +34,14 @@ export async function uploadSessionPhoto(sessionId: string, photo: PreparedPhoto
   });
   return { pathname: result.pathname, width: photo.width, height: photo.height };
 }
+
+/** Uploads a public pitch photo to the private Blob store with a token from /api/spot-photos/upload. */
+export async function uploadSpotPhoto(spotId: string, photo: PreparedPhoto): Promise<UploadedPhoto> {
+  const result = await upload(`spots/${spotId}/photo.webp`, photo.blob, {
+    access: "private",
+    handleUploadUrl: "/api/spot-photos/upload",
+    clientPayload: JSON.stringify({ spotId }),
+    contentType: "image/webp",
+  });
+  return { pathname: result.pathname, width: photo.width, height: photo.height };
+}

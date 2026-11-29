@@ -1,0 +1,48 @@
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { and, count, eq } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { db } from "@/db";
+import { spotPhotos, spots } from "@/db/schema";
+import { getSessionUser } from "@/lib/session";
+import { SPOT_PHOTO_MAX_MB, SPOT_PHOTOS_MAX, SPOT_PHOTOS_PER_USER } from "@/lib/validation";
+import { contributionsEnabled } from "@/flags";
+
+/**
+ * Issues short-lived tokens so the browser can upload a pitch photo straight to the private Blob
+ * store. Any signed-in player can add a few photos to an active pitch. The photo is recorded
+ * afterwards by the `attachSpotPhotos` server action, and served by /api/spot-photos/[id].
+ */
+export async function POST(request: Request) {
+  const body = (await request.json()) as HandleUploadBody;
+  try {
+    const result = await handleUpload({
+      body,
+      request,
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
+        const me = await getSessionUser();
+        if (!me) throw new Error("Sign in first.");
+        if (!(await contributionsEnabled())) throw new Error("Adding photos is paused for the moment.");
+        const { spotId } = JSON.parse(clientPayload ?? "{}") as { spotId?: string };
+        if (!spotId || !/^[0-9a-f-]{36}$/i.test(spotId) || !pathname.startsWith(`spots/${spotId}/`)) {
+          throw new Error("Bad upload path.");
+        }
+        const [spot] = await db.select({ isActive: spots.isActive }).from(spots).where(eq(spots.id, spotId));
+        if (!spot?.isActive) throw new Error("That pitch isn't on the map any more.");
+        const [[mine], [all]] = await Promise.all([
+          db.select({ n: count() }).from(spotPhotos).where(and(eq(spotPhotos.spotId, spotId), eq(spotPhotos.userId, me.id))),
+          db.select({ n: count() }).from(spotPhotos).where(eq(spotPhotos.spotId, spotId)),
+        ]);
+        if (mine.n >= SPOT_PHOTOS_PER_USER) throw new Error(`At most ${SPOT_PHOTOS_PER_USER} photos each per pitch.`);
+        if (all.n >= SPOT_PHOTOS_MAX) throw new Error("This pitch has all the photos it can take.");
+        return {
+          allowedContentTypes: ["image/webp", "image/jpeg", "image/png"],
+          maximumSizeInBytes: SPOT_PHOTO_MAX_MB * 1024 * 1024,
+          addRandomSuffix: true,
+        };
+      },
+    });
+    return NextResponse.json(result);
+  } catch (error) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 400 });
+  }
+}

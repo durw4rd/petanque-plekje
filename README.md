@@ -13,7 +13,7 @@ Every public pétanque pitch in Amsterdam on one map, and a carnet to log your g
 | App | Next.js 16 (App Router, Cache Components) on Vercel, region `fra1` |
 | Data | Neon Postgres via the Vercel Marketplace, Drizzle ORM (`db/schema.ts`) |
 | Auth | Better Auth: Google + email magic link (Resend) + usernames |
-| Photos | Vercel Blob, private store; browser uploads straight to Blob; served by `/api/photos/[id]` after a visibility check |
+| Photos | Vercel Blob, private store; browser uploads straight to Blob; game photos served by `/api/photos/[id]` after a visibility check, pitch photos by `/api/spot-photos/[id]` while published |
 | Map | MapLibre GL + OpenFreeMap vector tiles, custom "Papier" style (`components/map/map-style.ts`) |
 | Flags | LaunchDarkly through the Flags SDK (`flags.ts`) |
 | Pitch data | `api.data.amsterdam.nl/v1/sport` (speeltoestellen, velden, aanbieders) + `gebieden` for neighbourhoods |
@@ -73,6 +73,24 @@ Pushes to `main` deploy to production at https://petanque-plekje.vercel.app; oth
 | `data-sources` | JSON | Sync endpoints and filters, on/off |
 
 Without LaunchDarkly env vars every flag serves its default, so the app always runs.
+
+## Contributions and moderation
+
+Signed-in players can add pitches the city's data misses (`/terrain/nouveau`), write a pitch description and upload public pitch photos. All of it goes live straight away, credited to the player, and every change is recorded in `spot_edits` (who, what, before and after). Community pitches have `spots.source = 'community'`; the nightly sync never deactivates them. The `contributions-enabled` flag pauses adding; reading keeps working.
+
+To take something back, call the moderation endpoint with the sync secret:
+
+```bash
+curl -X POST https://petanque-plekje.vercel.app/api/moderate -H "Authorization: Bearer $CRON_SECRET" -H "Content-Type: application/json" -d '{"action":"hide-photo","photoId":"<uuid>"}'
+```
+
+| Action | Body | Effect |
+|---|---|---|
+| `hide-photo` / `show-photo` | `photoId` | Hides or restores a pitch photo (the image 404s; shared caches clear within 10 minutes) |
+| `hide-spot` / `show-spot` | `slug` | Takes a community pitch off the map, or puts it back; its games and reviews stay |
+| `restore-description` | `editId` | Puts back the description from before that `spot_edits` row |
+
+Find ids with `select * from spot_edits order by created_at desc`.
 
 ## Brand
 

@@ -79,7 +79,16 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
           </div>
           <div className="px-5 pt-2 pb-5 md:pt-5">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+              {s.coverPhotoId && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/spot-photos/${s.coverPhotoId}`}
+                  alt=""
+                  className="size-16 shrink-0 rounded-xl object-cover"
+                  loading="lazy"
+                />
+              )}
+              <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-medium tracking-[0.14em] text-terra uppercase">
                   {s.source === "community" ? copy.spot.community : s.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public}
                   {s.pitchCount > 1 && ` · ${copy.spot.pitches(s.pitchCount)}`}

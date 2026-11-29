@@ -37,7 +37,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-medium text-ink">What you add:</strong> reviews (a rating and an optional comment), the games you log
-            (pitch, date, the names of the players you enter, scores, a comment and photos) and the players in your roster.
+            (pitch, date, the names of the players you enter, scores, a comment and photos) and the players in your roster. Also any
+            pitches you add to the map, the pitch descriptions you write and the pitch photos you upload, with a history of who changed
+            what.
           </li>
           <li>
             <strong className="font-medium text-ink">Cookies:</strong> one keeps you signed in, one holds an anonymous ID that decides which
@@ -47,6 +49,11 @@ export default function PrivacyPage() {
 
         <Section title="What other people can see">
           <li>Reviews show your first name, username and profile photo.</li>
+          <li>
+            Pitches you add, pitch descriptions and pitch photos are public, credited to your @username (or your first name and
+            initial if you haven&apos;t picked one). Photos are shrunk in your browser before upload, which also removes their
+            location data.
+          </li>
           <li>
             Games are public unless you mark them private. In a public game, players linked to a Plekje account appear by their
             @username; everyone else is shortened to a first name and initial.
@@ -64,6 +71,10 @@ export default function PrivacyPage() {
 
         <Section title="Services Plekje uses">
           <li>Vercel: hosting and photo storage (Frankfurt, EU)</li>
+          <li>
+            Gemeente Amsterdam open data: when you add a pitch, its coordinates (not anything about you) are sent to look up the
+            neighbourhood name
+          </li>
           <li>Neon: the database (Frankfurt, EU)</li>
           <li>Resend: sends sign-in emails (Ireland, EU)</li>
           <li>Google: only if you sign in with Google</li>
@@ -73,6 +84,10 @@ export default function PrivacyPage() {
 
         <Section title="Keeping and deleting">
           <li>You can edit or delete your reviews and games at any time. Deleting a game deletes its photos too.</li>
+          <li>
+            You can delete the pitch photos you uploaded at any time. Pitches you added and descriptions you wrote stay on the map if
+            you delete your account, without your name.
+          </li>
           <li>Sign-in links expire after 10 minutes; a sign-in lasts 60 days.</li>
           <li>To delete your account and everything in it, email {mail}. It will be done within 30 days.</li>
         </Section>

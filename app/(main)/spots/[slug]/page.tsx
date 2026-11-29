@@ -7,17 +7,20 @@ import { ReviewForm } from "@/components/reviews/review-form";
 import { ReviewList } from "@/components/reviews/review-list";
 import { SessionCard } from "@/components/sessions/session-card";
 import { RatingBoules } from "@/components/spots/rating-boules";
+import { SpotDescription } from "@/components/spots/spot-description";
+import { SpotPhotos } from "@/components/spots/spot-photos";
 import { DistanceChip, ShareButton, SpotMiniMap, SpotTabs } from "@/components/spots/spot-client-bits";
 import { Fr } from "@/components/ui/fr";
 import { ChevronLeft } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
 import { getReviews } from "@/lib/data/reviews";
 import { getSpotSessions } from "@/lib/data/sessions";
-import { getSpotBySlug, getSpotDetails, getSpots, getSpotSlugs, type SpotSummary } from "@/lib/data/spots";
+import { getSpotBySlug, getSpotDetails, getSpotPhotos, getSpots, getSpotSlugs, type SpotSummary } from "@/lib/data/spots";
 import { surfaceLabel } from "@/lib/format";
 import { directionsUrl, haversine } from "@/lib/geo";
 import { getSessionUser } from "@/lib/session";
-import { mapStyleFlag, reviewsEnabled, sessionLoggingEnabled } from "@/flags";
+import { SPOT_PHOTOS_MAX, SPOT_PHOTOS_PER_USER } from "@/lib/validation";
+import { contributionsEnabled, mapStyleFlag, reviewsEnabled, sessionLoggingEnabled } from "@/flags";
 
 export async function generateStaticParams() {
   const slugs = await getSpotSlugs();
@@ -185,7 +188,10 @@ function InfoPanel({ spot, neighbours }: { spot: SpotSummary; neighbours: { s: S
   ].filter(Boolean) as [string, string][];
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">
+      <Suspense fallback={<PanelSkeleton />}>
+        <Contributions spot={spot} />
+      </Suspense>
+      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">
         {facts.map(([k, v], i) => (
           <div key={k} className={`bg-card px-4 py-3 ${i === facts.length - 1 && facts.length % 2 ? "col-span-2" : ""}`}>
             <dt className="text-xs text-ink-3">{k}</dt>
@@ -219,6 +225,43 @@ function InfoPanel({ spot, neighbours }: { spot: SpotSummary; neighbours: { s: S
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+/** What players wrote and photographed. Anyone signed in can add to it while `contributions-enabled` is on. */
+async function Contributions({ spot }: { spot: SpotSummary }) {
+  const [details, photos, user, enabled] = await Promise.all([
+    getSpotDetails(spot.id),
+    getSpotPhotos(spot.id),
+    getSessionUser(),
+    contributionsEnabled(),
+  ]);
+  const signInHref = `/sign-in?next=/spots/${spot.slug}`;
+  const canEdit = Boolean(user) && enabled && spot.isActive;
+  const mine = user ? photos.filter((p) => p.userId === user.id).map((p) => p.id) : [];
+  const room = Math.max(0, Math.min(SPOT_PHOTOS_PER_USER - mine.length, SPOT_PHOTOS_MAX - photos.length));
+  return (
+    <div className="flex flex-col gap-8">
+      {user && !enabled && <p className="rounded-2xl bg-paper-2 px-4 py-3 text-sm text-ink-2">{copy.spot.contributionsPaused}</p>}
+      <SpotDescription
+        spotId={spot.id}
+        description={details.description}
+        editedBy={details.descriptionEditedBy}
+        editedAt={details.descriptionEditedAt}
+        canEdit={canEdit}
+        signedIn={Boolean(user)}
+        signInHref={signInHref}
+      />
+      <SpotPhotos
+        spotId={spot.id}
+        photos={photos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: copy.spot.photoBy(p.by) }))}
+        mine={mine}
+        room={room}
+        canAdd={canEdit}
+        signedIn={Boolean(user)}
+        signInHref={signInHref}
+      />
     </div>
   );
 }
