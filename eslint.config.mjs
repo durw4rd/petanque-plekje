@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated or vendored:
+    ".vercel/**",
+    "public/vendor/**",
+    "public/__dev/**",
+    "db/migrations/**",
   ]),
 ]);
 

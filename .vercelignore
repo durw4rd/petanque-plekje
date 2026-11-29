@@ -1,0 +1,7 @@
+# Local-only files
+.env*
+public/__dev
+brand/concepts
+tests/fixtures
+scripts/inspect*.ts
+scripts/reset-spots.ts

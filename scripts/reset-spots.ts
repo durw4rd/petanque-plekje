@@ -1,0 +1,23 @@
+/**
+ * Dev only: empties the spots and clubs tables so slugs are rebuilt by the next sync.
+ * Refuses to run when any review or session exists.
+ */
+import { config } from "dotenv";
+
+config({ path: ".env.local", quiet: true });
+
+async function main() {
+  const { pool } = await import("@/db");
+  const { rows } = await pool.query(
+    "select (select count(*) from reviews)::int + (select count(*) from play_sessions)::int as n",
+  );
+  if (rows[0].n > 0) throw new Error("Spots have reviews or sessions; not resetting.");
+  await pool.query("truncate spots, clubs cascade");
+  console.log("spots and clubs emptied");
+  await pool.end();
+}
+
+main().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});

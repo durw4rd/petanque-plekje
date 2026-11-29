@@ -1,26 +1,269 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Plekje design tokens: a French game in an Amsterdam setting.
+ * Paper and ink navy carry the page; terracotta (Provençal clay, canal-house brick) is the
+ * one loud colour; gracht green marks wins; steel is for boules.
+ */
+@theme {
+  --color-paper: #f7f3ea;
+  --color-paper-2: #efe8da;
+  --color-card: #fffdf8;
+  --color-line: #e3dccb;
+  --color-ink: #1f2a44;
+  --color-ink-2: #4a5468;
+  --color-ink-3: #7b8394;
+  --color-terra: #c8553d;
+  --color-terra-dark: #a8432e;
+  --color-terra-soft: #f3ddd5;
+  --color-gracht: #2f4f4a;
+  --color-gracht-soft: #dbe4e1;
+  --color-steel: #9aa3ad;
+  --color-steel-light: #dce1e6;
+  --color-water: #bfd3dc;
+  --color-bleu: #2b4c9b;
+  --color-rouge: #d9432f;
+
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-float: 0 1px 2px rgb(31 42 68 / 0.06), 0 8px 24px rgb(31 42 68 / 0.12);
+  --shadow-sheet: 0 -4px 30px rgb(31 42 68 / 0.14);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    font-variation-settings: "opsz" 72;
+    letter-spacing: -0.015em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-terra);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-terra-soft);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/*
+ * Selects: no native arrow flush against the edge. Our own chevron sits 0.6rem in, with
+ * 2.25rem reserved on the right. Unlayered on purpose so it outranks Tailwind padding utilities.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231F2A44' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 1rem 1rem;
+  padding-right: 2.25rem;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* The 2px tricolore hairline: the only flag in the app. */
+@utility tricolore {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--color-bleu) 0 33.33%,
+    #fff 33.33% 66.66%,
+    var(--color-rouge) 66.66% 100%
+  );
+}
+
+@utility numerals {
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-variation-settings: "opsz" 144;
+}
+
+/* MapLibre: quiet, on-brand controls and attribution. */
+.maplibregl-ctrl-attrib {
+  @apply text-[10px] text-ink-3;
+  background: rgb(247 243 234 / 0.8) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit !important;
+}
+.maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes roll-in {
+  0% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Map markers                                                         */
+/* ------------------------------------------------------------------ */
+
+/* No `position` here: MapLibre positions markers absolutely, which also anchors the badges. */
+.pk-marker {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.pk-marker .pk-boule {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 2.5px var(--color-paper),
+    0 2px 6px rgb(31 42 68 / 0.35);
+  transition:
+    transform 220ms var(--ease-out-soft),
+    box-shadow 220ms var(--ease-out-soft);
+}
+.pk-marker .pk-boule svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pk-marker[data-kind="sportpark"] .pk-boule {
+  width: 30px;
+  height: 30px;
+}
+.pk-marker[data-played="true"] .pk-boule {
+  box-shadow:
+    0 0 0 2.5px var(--color-paper),
+    0 0 0 4.5px var(--color-ink),
+    0 2px 6px rgb(31 42 68 / 0.35);
+}
+.pk-marker[data-selected="true"] .pk-boule {
+  transform: scale(1.35);
+  box-shadow:
+    0 0 0 2.5px var(--color-paper),
+    0 0 0 5px var(--color-terra),
+    0 4px 10px rgb(31 42 68 / 0.35);
+}
+[data-zoom="far"] .pk-marker .pk-boule {
+  width: 15px;
+  height: 15px;
+}
+[data-zoom="far"] .pk-marker[data-kind="sportpark"] .pk-boule {
+  width: 17px;
+  height: 17px;
+}
+[data-zoom="far"] .pk-count,
+[data-zoom="far"] .pk-club span {
+  display: none;
+}
+[data-zoom="far"] .pk-club {
+  height: 12px;
+  width: 12px;
+  padding: 0;
+}
+[data-zoom="mid"] .pk-marker .pk-boule {
+  width: 21px;
+  height: 21px;
+}
+.pk-marker:focus-visible {
+  outline: none;
+}
+.pk-marker:focus-visible .pk-boule {
+  box-shadow:
+    0 0 0 2.5px var(--color-paper),
+    0 0 0 5px var(--color-terra);
+}
+.pk-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 600 10px/17px var(--font-sans);
+  box-shadow: 0 0 0 2px var(--color-paper);
+}
+.pk-club {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--color-gracht);
+  color: var(--color-paper);
+  font: 600 9.5px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 0 2px var(--color-paper),
+    0 2px 6px rgb(31 42 68 / 0.3);
+}
+.pk-you {
+  width: 18px;
+  height: 18px;
+}
+.pk-you::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-terra);
+  animation: pulse-ring 2.2s var(--ease-out-soft) infinite;
+}
+.pk-you::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 999px;
+  background: var(--color-terra);
+  box-shadow:
+    0 0 0 3px var(--color-paper),
+    0 2px 6px rgb(31 42 68 / 0.4);
 }

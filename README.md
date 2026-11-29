@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Plekje · pétanque à Amsterdam
 
-## Getting Started
+Every public pétanque pitch in Amsterdam on one map, and a carnet to log your games.
 
-First, run the development server:
+- **Carte / Liste:** 58 pitches from the city's open data, sorted by distance from you.
+- **Spot pages:** facts, reviews (rated in boules), and the public games played there.
+- **Carnet de jeu:** log a session at a pitch: who played (tag other Plekje users by @username), each game's score, a comment and photos. Your stats: win rate, streak, fannies, favourite pitch, best partner.
+
+## Stack
+
+| Part | Choice |
+|---|---|
+| App | Next.js 16 (App Router, Cache Components) on Vercel, region `fra1` |
+| Data | Neon Postgres via the Vercel Marketplace, Drizzle ORM (`db/schema.ts`) |
+| Auth | Better Auth: Google + email magic link (Resend) + usernames |
+| Photos | Vercel Blob, private store; browser uploads straight to Blob; served by `/api/photos/[id]` after a visibility check |
+| Map | MapLibre GL + OpenFreeMap vector tiles, custom "Papier" style (`components/map/map-style.ts`) |
+| Flags | LaunchDarkly through the Flags SDK (`flags.ts`) |
+| Pitch data | `api.data.amsterdam.nl/v1/sport` (speeltoestellen, velden, aanbieders) + `gebieden` for neighbourhoods |
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+vercel link
+vercel env pull .env.local --yes
+pnpm db:migrate
+pnpm sync
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without an email provider, magic links are printed in the dev server log.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | What it does |
+|---|---|
+| `pnpm sync` | Imports pitches and clubs from the Amsterdam API (also runs nightly via the `amsterdam-sync` schedule in `vercel.ts`) |
+| `pnpm test` | Vitest: data normalisation (on saved API fixtures), stats, validation |
+| `pnpm icons` | Regenerates every logo, favicon and app icon from `lib/brand/mark.ts` |
+| `pnpm db:generate` / `pnpm db:migrate` | Drizzle migrations |
+| `LD_API_TOKEN=… pnpm tsx scripts/ld-create-flags.ts` | Creates the LaunchDarkly project and flags |
 
-## Learn More
+## Environment
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Source |
+|---|---|
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon integration |
+| `BLOB_READ_WRITE_TOKEN` | Blob store |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client; redirect URI `https://<host>/api/auth/callback/google` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Resend account; `EMAIL_FROM` must be on a domain verified in Resend |
+| `CRON_SECRET` | Random string; protects `/api/sync` |
+| `LAUNCHDARKLY_SDK_KEY` | Server-side SDK key of the LaunchDarkly environment, **or** the Vercel integration's `LAUNCHDARKLY_CLIENT_SIDE_ID` + `LAUNCHDARKLY_PROJECT_SLUG` + `EXPERIMENTATION_CONFIG` |
+| `FLAGS_SECRET` | Optional, enables Flags Explorer in the Vercel Toolbar |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Feature flags
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Key | Type | Purpose |
+|---|---|---|
+| `reviews-enabled` | boolean | Kill switch for posting reviews |
+| `session-logging-enabled` | boolean | Partie tab, "Jouer ici" and session writes |
+| `session-settings` | JSON | `{maxPhotos, maxPhotoMB, defaultVisibility, targetScore}` |
+| `show-clubs` | boolean | Club markers and list section |
+| `default-view` | `map` / `list` | First tab for new visitors |
+| `map-style` | `papier` / `amsterdam-topo` | Base map |
+| `auth-providers` | JSON | `{google, magicLink}` |
+| `data-sources` | JSON | Sync endpoints and filters, on/off |
 
-## Deploy on Vercel
+Without LaunchDarkly env vars every flag serves its default, so the app always runs.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Brand
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `brand/README.md`. Data: Gemeente Amsterdam open data. Map: © OpenStreetMap contributors, OpenFreeMap. Plekje is not affiliated with the Gemeente Amsterdam.

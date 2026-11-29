@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#1F2A44"/><defs><clipPath id="clip-a0t"><circle cx="230" cy="118" r="64"/></clipPath></defs>
+    <circle cx="230" cy="118" r="64" fill="#F7F3EA"/><g clip-path="url(#clip-a0t)" fill="none" stroke="#1F2A44" stroke-width="6.4" stroke-linecap="round">
+      <path d="M184.75 72.75 Q216.56 131.44 275.25 163.25"/>
+      <path d="M275.25 72.75 Q243.44 131.44 184.75 163.25"/>
+    </g><defs><clipPath id="clip-a1t"><circle cx="230" cy="256" r="64"/></clipPath></defs>
+    <circle cx="230" cy="256" r="64" fill="#F7F3EA"/><g clip-path="url(#clip-a1t)" fill="none" stroke="#1F2A44" stroke-width="6.4" stroke-linecap="round">
+      <path d="M184.75 210.75 Q216.56 269.44 275.25 301.25"/>
+      <path d="M275.25 210.75 Q243.44 269.44 184.75 301.25"/>
+    </g><defs><clipPath id="clip-a2t"><circle cx="230" cy="394" r="64"/></clipPath></defs>
+    <circle cx="230" cy="394" r="64" fill="#F7F3EA"/><g clip-path="url(#clip-a2t)" fill="none" stroke="#1F2A44" stroke-width="6.4" stroke-linecap="round">
+      <path d="M184.75 348.75 Q216.56 407.44 275.25 439.25"/>
+      <path d="M275.25 348.75 Q243.44 407.44 184.75 439.25"/>
+    </g><circle cx="350" cy="427.28" r="26" fill="#C8553D"/></svg>
