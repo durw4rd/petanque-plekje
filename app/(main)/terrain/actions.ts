@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq, gte, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db } from "@/db";
+import { lockSpotWrites } from "@/db/locks";
 import { spotEdits, spots } from "@/db/schema";
 import { createNeighbourhoodLookup } from "@/lib/amsterdam/client";
 import { assignSlugs, cleanName } from "@/lib/amsterdam/normalize";
@@ -51,8 +52,9 @@ export async function addSpot(raw: SpotInput): Promise<AddSpotResult> {
 
   try {
     const result = await db.transaction(async (tx): Promise<AddSpotResult> => {
-      // One pitch is added at a time, so two people can't both pass the duplicate and daily checks.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('plekje:add-spot'))`);
+      // One writer at a time (players and the nightly sync), so two people can't both pass the
+      // duplicate and daily checks, and nobody can take a slug the sync is about to write.
+      await lockSpotWrites(tx);
       const refused = await refusal(tx, me.id, lat, lng);
       if (refused) return refused;
 

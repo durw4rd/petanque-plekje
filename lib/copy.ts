@@ -98,6 +98,7 @@ export const copy = {
     cta: "Add a missing pitch",
     notListed: "Pitch not on the list?",
     addIt: "Add it",
+    photosStayBehind: "The photos you picked won't come along; add them again when you're back.",
     intro: "Move the map until the pin sits on the pitch.",
     useLocation: "I'm standing at it",
     nearby: (name: string, metres: number) => `Already on the map? ${name} is ${metres} m away.`,

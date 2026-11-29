@@ -7,6 +7,7 @@ import {
   fetchSportparkPitches,
   fetchSportProviders,
 } from "./client";
+import { lockSpotWrites } from "@/db/locks";
 import { assignSlugs, normalizeClubs, normalizeToestellen, normalizeVelden } from "./normalize";
 import { DEFAULT_DATA_SOURCES, type DataSourcesConfig } from "./types";
 
@@ -35,44 +36,50 @@ export async function syncAmsterdamData(
     fetchSportProviders(config),
   ]);
 
-  const existing = await db.select({ sourceKey: spots.sourceKey, slug: spots.slug }).from(spots);
-  const normalized = assignSlugs(
-    [...normalizeToestellen(toestellen, config), ...normalizeVelden(velden, config)],
-    new Map(existing.map((s) => [s.sourceKey, s.slug])),
-  );
-
-  // A failed or empty upstream response must never wipe the map.
-  if (normalized.length === 0) throw new Error("Amsterdam API returned no pétanque pitches; aborting sync.");
-
   const now = new Date();
-  for (const spot of normalized) {
-    await db
-      .insert(spots)
-      .values({ ...spot, isActive: true, syncedAt: now })
-      .onConflictDoUpdate({
-        target: spots.sourceKey,
-        set: {
-          kind: spot.kind,
-          name: spot.name,
-          lat: spot.lat,
-          lng: spot.lng,
-          pitchCount: spot.pitchCount,
-          surface: spot.surface,
-          areaM2: spot.areaM2,
-          yearBuilt: spot.yearBuilt,
-          raw: spot.raw,
-          isActive: true,
-          syncedAt: now,
-        },
-      });
-  }
+  // Slugs are picked and written under the same lock players take when adding a pitch, so the two
+  // can never hand out the same slug.
+  const { keys, deactivated } = await db.transaction(async (tx) => {
+    await lockSpotWrites(tx);
+    const existing = await tx.select({ sourceKey: spots.sourceKey, slug: spots.slug }).from(spots);
+    const normalized = assignSlugs(
+      [...normalizeToestellen(toestellen, config), ...normalizeVelden(velden, config)],
+      new Map(existing.map((s) => [s.sourceKey, s.slug])),
+    );
 
-  const keys = normalized.map((s) => s.sourceKey);
-  const deactivated = await db
-    .update(spots)
-    .set({ isActive: false })
-    .where(and(eq(spots.source, "amsterdam"), eq(spots.isActive, true), notInArray(spots.sourceKey, keys)))
-    .returning({ id: spots.id });
+    // A failed or empty upstream response must never wipe the map.
+    if (normalized.length === 0) throw new Error("Amsterdam API returned no pétanque pitches; aborting sync.");
+
+    for (const spot of normalized) {
+      await tx
+        .insert(spots)
+        .values({ ...spot, isActive: true, syncedAt: now })
+        .onConflictDoUpdate({
+          target: spots.sourceKey,
+          set: {
+            kind: spot.kind,
+            name: spot.name,
+            lat: spot.lat,
+            lng: spot.lng,
+            pitchCount: spot.pitchCount,
+            surface: spot.surface,
+            areaM2: spot.areaM2,
+            yearBuilt: spot.yearBuilt,
+            raw: spot.raw,
+            isActive: true,
+            syncedAt: now,
+          },
+        });
+    }
+
+    const keys = normalized.map((s) => s.sourceKey);
+    const deactivated = await tx
+      .update(spots)
+      .set({ isActive: false })
+      .where(and(eq(spots.source, "amsterdam"), eq(spots.isActive, true), notInArray(spots.sourceKey, keys)))
+      .returning({ id: spots.id });
+    return { keys, deactivated };
+  });
 
   // Neighbourhood names: look up only active spots that don't have one yet. This also fills in
   // community pitches whose lookup failed when they were added.
@@ -106,7 +113,7 @@ export async function syncAmsterdamData(
     : [];
 
   return {
-    spots: { upserted: normalized.length, deactivated: deactivated.length, enriched },
+    spots: { upserted: keys.length, deactivated: deactivated.length, enriched },
     clubs: { upserted: normalizedClubs.length, deactivated: clubsDeactivated.length },
   };
 }

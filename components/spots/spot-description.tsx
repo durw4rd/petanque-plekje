@@ -29,6 +29,13 @@ export function SpotDescription({ spotId, description, editedBy, editedAt, canEd
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
 
+  // Start from the text as it is now: a refresh may have brought in someone else's newer edit.
+  const startEditing = () => {
+    setText(description ?? "");
+    setError(null);
+    setEditing(true);
+  };
+
   const save = () =>
     start(async () => {
       setError(null);
@@ -43,7 +50,7 @@ export function SpotDescription({ spotId, description, editedBy, editedAt, canEd
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xl font-semibold">{copy.spot.about}</h2>
         {canEdit && !editing && description && (
-          <button type="button" onClick={() => setEditing(true)} className="text-sm font-medium text-terra hover:text-terra-dark">
+          <button type="button" onClick={startEditing} className="text-sm font-medium text-terra hover:text-terra-dark">
             {copy.spot.editDescription}
           </button>
         )}
@@ -96,7 +103,7 @@ export function SpotDescription({ spotId, description, editedBy, editedAt, canEd
         <p className="mt-2 text-ink-2">
           {copy.spot.noDescription}{" "}
           {canEdit ? (
-            <button type="button" onClick={() => setEditing(true)} className="font-medium text-terra hover:text-terra-dark">
+            <button type="button" onClick={startEditing} className="font-medium text-terra hover:text-terra-dark">
               {copy.spot.writeDescription} →
             </button>
           ) : !signedIn ? (

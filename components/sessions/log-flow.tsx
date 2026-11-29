@@ -257,7 +257,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
 
       <div className="mt-6 flex-1">
         {draft.step === 0 && (
-          <StepWhere spots={spots} draft={draft} update={update} />
+          <StepWhere spots={spots} draft={draft} update={update} editing={Boolean(editing)} pendingPhotos={photos.length} />
         )}
         {draft.step === 1 && (
           <StepWho roster={roster} draft={draft} update={update} nameOf={nameOf} />
@@ -312,7 +312,21 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
 
 /* ------------------------------------------------------------------ */
 
-function StepWhere({ spots, draft, update }: { spots: LogSpot[]; draft: Draft; update: (p: Partial<Draft>) => void }) {
+function StepWhere({
+  spots,
+  draft,
+  update,
+  editing,
+  pendingPhotos,
+}: {
+  spots: LogSpot[];
+  draft: Draft;
+  update: (p: Partial<Draft>) => void;
+  /** Editing a saved game: adding a pitch would leave the edit, so the link is hidden. */
+  editing: boolean;
+  /** Photos picked but not uploaded yet; they can't survive the trip to add a pitch. */
+  pendingPhotos: number;
+}) {
   const location = useLocation();
   const position = positionOf(location);
   const [query, setQuery] = useState("");
@@ -385,16 +399,19 @@ function StepWhere({ spots, draft, update }: { spots: LogSpot[]; draft: Draft; u
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-sm text-ink-3">
-          {copy.addSpot.notListed}{" "}
-          <Link
-            href="/terrain/nouveau?then=partie"
-            onClick={() => sessionStorage.setItem(ADDING_PITCH_KEY, "1")}
-            className="font-medium text-terra hover:text-terra-dark"
-          >
-            {copy.addSpot.addIt} →
-          </Link>
-        </p>
+        {!editing && (
+          <p className="mt-2 text-sm text-ink-3">
+            {copy.addSpot.notListed}{" "}
+            <Link
+              href="/terrain/nouveau?then=partie"
+              onClick={() => sessionStorage.setItem(ADDING_PITCH_KEY, "1")}
+              className="font-medium text-terra hover:text-terra-dark"
+            >
+              {copy.addSpot.addIt} →
+            </Link>
+            {pendingPhotos > 0 && <span className="block text-xs">{copy.addSpot.photosStayBehind}</span>}
+          </p>
+        )}
       </section>
       <label className="block">
         <span className="text-lg font-semibold">{copy.log.when}</span>

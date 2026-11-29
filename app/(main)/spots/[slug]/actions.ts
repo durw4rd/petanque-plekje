@@ -151,7 +151,18 @@ export async function attachSpotPhotos(spotId: string, photos: UploadedPhoto[]):
       .where(and(eq(spotPhotos.spotId, spot.id), eq(spotPhotos.userId, me.id)));
     const [all] = await tx.select({ n: count() }).from(spotPhotos).where(eq(spotPhotos.spotId, spot.id));
     const room = Math.max(0, Math.min(SPOT_PHOTOS_PER_USER - mine.n, SPOT_PHOTOS_MAX - all.n));
-    const take = uploaded.slice(0, room);
+    // Look again under the lock: a double submit may have recorded some of these meanwhile, and
+    // those must be neither inserted twice nor deleted as overflow.
+    const nowRecorded = new Set(
+      (
+        await tx
+          .select({ pathname: spotPhotos.blobPathname })
+          .from(spotPhotos)
+          .where(inArray(spotPhotos.blobPathname, uploaded.length ? uploaded.map((p) => p.pathname) : [""]))
+      ).map((r) => r.pathname),
+    );
+    const pending = uploaded.filter((p) => !nowRecorded.has(p.pathname));
+    const take = pending.slice(0, room);
     if (take.length) {
       const rows = await tx
         .insert(spotPhotos)
@@ -159,7 +170,7 @@ export async function attachSpotPhotos(spotId: string, photos: UploadedPhoto[]):
         .returning({ id: spotPhotos.id });
       await tx.insert(spotEdits).values(rows.map((r) => ({ spotId: spot.id, userId: me.id, kind: "photo_add" as const, after: { photoId: r.id } })));
     }
-    return { added: take.length, extra: uploaded.slice(room).map((p) => p.pathname) };
+    return { added: take.length, extra: pending.slice(room).map((p) => p.pathname) };
   });
   // Over the cap: these are the caller's own uploads that were never recorded, so they go.
   if (extra.length) await del(extra).catch(() => {});
