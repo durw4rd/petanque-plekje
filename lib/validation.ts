@@ -105,8 +105,12 @@ export const SPOTS_PER_USER_PER_DAY = 5;
 export const SPOT_PHOTOS_PER_USER = 6;
 export const SPOT_PHOTOS_MAX = 40;
 export const SPOT_PHOTO_MAX_MB = 8;
-/** Where a player's pitch photos go in Blob. The user id in the path is what proves who uploaded a file. */
-export const spotPhotoPrefix = (spotId: string, userId: string) => `spots/${spotId}/${userId}/`;
+/** Pitch photo files one player may upload in a day, attached or not. */
+export const SPOT_UPLOADS_PER_DAY = 30;
+/** Every pitch photo file a player has uploaded lives under this prefix. */
+export const userSpotPhotoPrefix = (userId: string) => `spot-photos/${userId}/`;
+/** Where a player's photos of one pitch go in Blob. The user id in the path is what proves who uploaded a file. */
+export const spotPhotoPrefix = (spotId: string, userId: string) => `${userSpotPhotoPrefix(userId)}${spotId}/`;
 
 const optionalText = (max: number) =>
   z
