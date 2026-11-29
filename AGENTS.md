@@ -15,7 +15,7 @@ Every public pétanque pitch in Amsterdam on one map, plus a carnet for logging 
 ## Before you change anything
 
 - **Local dev uses the production database.** `vercel env pull` gives development the same Neon `DATABASE_URL` as production, so anything you create locally (users, reviews, games, photos) is real data. Use obviously named test accounts and delete everything you created before you finish: remove a game's photos from Blob first (`del()`), then the rows (`game_players` → `players` is `restrict`, so delete games before players).
-- **A push to `main` deploys production**; other branches get preview URLs. Don't push to `main` or run `vercel deploy --prod` without the owner's go-ahead.
+- **A push to `main` deploys production**; other branches get preview URLs. Don't push to `main` or run `vercel deploy --prod` without the owner's go-ahead. Changes go live through a pull request: a GitHub Copilot review, its findings addressed, then a squash merge once the review and checks are clean (the owner's `/go-live` skill runs this). Apply any production migration before merging the code that needs it.
 - **Secrets live only in Vercel** (team `durw4rds-projects`, project `petanque-plekje`). Sync with `vercel env pull .env.local --yes` and never commit `.env*`; the repo is public. New keys: `vercel env add NAME --environment production,preview,development`, with the owner typing secret values themselves.
 
 ## Commands
