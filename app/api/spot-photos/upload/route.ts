@@ -1,9 +1,9 @@
 import { del, list } from "@vercel/blob";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, gte } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { spotPhotos, spots } from "@/db/schema";
+import { spotEdits, spotPhotos, spots } from "@/db/schema";
 import { getSessionUser } from "@/lib/session";
 import {
   SPOT_PHOTO_MAX_MB,
@@ -57,7 +57,14 @@ export async function POST(request: Request) {
           (b) => b.pathname.startsWith(spotPhotoPrefix(spotId, me.id)) && !recorded.has(b.pathname) && age(b) <= 3600_000,
         ).length;
         const here = mine.n + pendingHere;
-        const today = blobs.filter((b) => age(b) < 24 * 3600_000).length;
+        // The day's count comes from the edit log, which keeps every attached photo even after it's
+        // deleted, plus uploads still waiting to be attached, so deleting doesn't refill the allowance.
+        const [{ attachedToday }] = await db
+          .select({ attachedToday: count() })
+          .from(spotEdits)
+          .where(and(eq(spotEdits.userId, me.id), eq(spotEdits.kind, "photo_add"), gte(spotEdits.createdAt, new Date(Date.now() - 24 * 3600_000))));
+        const pending = blobs.filter((b) => !recorded.has(b.pathname) && age(b) <= 3600_000).length;
+        const today = attachedToday + pending;
         if (here >= SPOT_PHOTOS_PER_USER) throw new Error(`At most ${SPOT_PHOTOS_PER_USER} photos each per pitch.`);
         if (today >= SPOT_UPLOADS_PER_DAY) throw new Error("That's a lot of photos for one day. Try again tomorrow.");
         return {
