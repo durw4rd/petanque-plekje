@@ -1,4 +1,4 @@
-import { list } from "@vercel/blob";
+import { del, list } from "@vercel/blob";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { and, count, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
@@ -43,10 +43,21 @@ export async function POST(request: Request) {
         ]);
         if (mine.n >= SPOT_PHOTOS_PER_USER) throw new Error(`At most ${SPOT_PHOTOS_PER_USER} photos each per pitch.`);
         if (all.n >= SPOT_PHOTOS_MAX) throw new Error("This pitch has all the photos it can take.");
-        // Count the files themselves too, attached or not, so uploads that never get attached can't pile up.
+        // Count the files themselves too, so uploads that never get attached can't pile up. Files that
+        // were never attached and are over an hour old are leftovers from a failed attach: they're
+        // removed and don't count, so they can't lock anyone out.
         const blobs = await allFiles(userSpotPhotoPrefix(me.id));
-        const here = blobs.filter((b) => b.pathname.startsWith(spotPhotoPrefix(spotId, me.id))).length;
-        const today = blobs.filter((b) => Date.now() - new Date(b.uploadedAt).getTime() < 24 * 3600_000).length;
+        const recorded = new Set(
+          (await db.select({ pathname: spotPhotos.blobPathname }).from(spotPhotos).where(eq(spotPhotos.userId, me.id))).map((r) => r.pathname),
+        );
+        const age = (b: { uploadedAt: Date }) => Date.now() - new Date(b.uploadedAt).getTime();
+        const leftovers = blobs.filter((b) => !recorded.has(b.pathname) && age(b) > 3600_000);
+        if (leftovers.length) await del(leftovers.map((b) => b.pathname)).catch(() => {});
+        const pendingHere = blobs.filter(
+          (b) => b.pathname.startsWith(spotPhotoPrefix(spotId, me.id)) && !recorded.has(b.pathname) && age(b) <= 3600_000,
+        ).length;
+        const here = mine.n + pendingHere;
+        const today = blobs.filter((b) => age(b) < 24 * 3600_000).length;
         if (here >= SPOT_PHOTOS_PER_USER) throw new Error(`At most ${SPOT_PHOTOS_PER_USER} photos each per pitch.`);
         if (today >= SPOT_UPLOADS_PER_DAY) throw new Error("That's a lot of photos for one day. Try again tomorrow.");
         return {

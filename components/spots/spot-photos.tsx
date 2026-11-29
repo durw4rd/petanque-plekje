@@ -38,7 +38,13 @@ export function SpotPhotos({ spotId, viewerId, photos, mine, room, canAdd, signe
     for (const [i, file] of picked.entries()) {
       setProgress(`Uploading photo ${i + 1} of ${picked.length}…`);
       try {
-        uploaded.push(await uploadSpotPhoto(spotId, viewerId, await preparePhoto(file)));
+        const prepared = await preparePhoto(file);
+        try {
+          uploaded.push(await uploadSpotPhoto(spotId, viewerId, prepared));
+        } finally {
+          // The preview URL isn't shown here; free the image it holds.
+          URL.revokeObjectURL(prepared.previewUrl);
+        }
       } catch (e) {
         setError(`A photo didn't upload: ${(e as Error).message}`);
       }
