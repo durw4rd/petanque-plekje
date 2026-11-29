@@ -607,8 +607,8 @@ function StepWho({
         ))}
       </section>
       <p className="text-center text-xs text-ink-3">
-        1–3 players a side: <Fr term={copy.formats["tete-a-tete"]} />, <Fr term={copy.formats.doublette} /> or{" "}
-        <Fr term={copy.formats.triplette} />.
+        1–3 players a side: <Fr term={copy.formats["tete-a-tete"]} lower />, <Fr term={copy.formats.doublette} lower /> or{" "}
+        <Fr term={copy.formats.triplette} lower />.
       </p>
     </div>
   );
@@ -806,7 +806,7 @@ function StepNotes({
               />
               <span className="flex items-center gap-1.5 font-medium">
                 {v === "private" && <LockIcon className="size-4" />}
-                {v === "public" ? copy.log.public : copy.log.private}
+                <Fr term={v === "public" ? copy.log.public : copy.log.private} />
               </span>
               <span className="mt-0.5 text-xs text-ink-3">{v === "public" ? copy.log.publicHelp : copy.log.privateHelp}</span>
             </label>

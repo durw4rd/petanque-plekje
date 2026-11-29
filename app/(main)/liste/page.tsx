@@ -8,7 +8,7 @@ import { getSessionUser } from "@/lib/session";
 import { showClubs } from "@/flags";
 
 export const metadata: Metadata = {
-  title: copy.list.title.fr,
+  title: copy.list.title.en,
   description: "All public pétanque pitches in Amsterdam, nearest first.",
 };
 

@@ -8,7 +8,7 @@ import { getSpots } from "@/lib/data/spots";
 import { getSessionUser } from "@/lib/session";
 import { contributionsEnabled, mapStyleFlag } from "@/flags";
 
-export const metadata: Metadata = { title: copy.addSpot.title.fr, robots: { index: false } };
+export const metadata: Metadata = { title: copy.addSpot.title.en, robots: { index: false } };
 
 /** Add a pitch the city's data doesn't list. `?then=partie` returns to the log flow with it picked. */
 export default function NewSpotPage({ searchParams }: PageProps<"/terrain/nouveau">) {

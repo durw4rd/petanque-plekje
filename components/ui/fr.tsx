@@ -6,12 +6,12 @@ import type { Term } from "@/lib/copy";
 
 /** Ancestors whose tap does something; inside them the word flips, elsewhere it fades. */
 const CONTROL = "a,button,[role=tab],label,summary";
-/** How long the English stays when it shows on its own or after a tap. */
-const SHOW_MS = 2200;
+/** How long the French stays when it shows on its own or after a tap. */
+const SHOW_MS = 1800;
 const HOVER_MS = 120;
 
 /* ------------------------------------------------------------------ */
-/* The conductor: one word at a time turns to English, every few       */
+/* The conductor: one word at a time turns French, every few          */
 /* seconds, picking the visible word that waited longest. Words that   */
 /* just came into view have waited forever, so they go first.          */
 /* ------------------------------------------------------------------ */
@@ -37,27 +37,30 @@ function schedule() {
       }
       schedule();
     },
-    3500 + Math.random() * 1500,
+    6000 + Math.random() * 3000,
   );
 }
 
 /**
- * A French word that now and then turns into its English. Plain strings render as they are, so
- * call sites can pass any copy entry.
+ * An English word with a French twin that shows now and then: English for function, French as
+ * decoration. Plain strings render as they are, so call sites can pass any copy entry.
  *
  * - Inside a link, button or tab it flips like a card; in headings and running text it fades.
  *   That's CSS (`.fr-hint` in globals.css), keyed off where the word sits.
- * - It plays on its own (see the conductor above), on hover and keyboard focus, and on a tap
- *   when it isn't inside a control. There's no long press, so the phone's own link menu and
+ * - It turns French on its own (see the conductor above), on hover and keyboard focus, and on a
+ *   tap when it isn't inside a control. There's no long press, so the phone's own link menu and
  *   text selection work as usual.
- * - Both texts share one grid cell, so the layout doesn't move. Screen readers get the French
- *   with the English after it; the visual English layer is hidden from them.
- * - With reduced motion it doesn't play on its own, and the swap is instant.
+ * - Both texts share one grid cell, so the layout doesn't move. Assistive tech reads the English;
+ *   the French layer is decoration and hidden from it.
+ * - With reduced motion it doesn't turn on its own, and the swap is instant.
+ * - `lower` starts both words lowercase, for use mid-sentence.
  */
-export function Fr({ term, className }: { term: Term | string; className?: string }) {
+export function Fr({ term, className, lower }: { term: Term | string; className?: string; lower?: boolean }) {
   if (typeof term === "string") return <>{term}</>;
-  return <Hint term={term} className={className} />;
+  return <Hint term={lower ? { ...term, en: lowerFirst(term.en), fr: lowerFirst(term.fr) } : term} className={className} />;
 }
+
+const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase() + s.slice(1);
 
 function Hint({ term, className }: { term: Term; className?: string }) {
   const anchor = useRef<HTMLSpanElement>(null);
@@ -65,7 +68,7 @@ function Hint({ term, className }: { term: Term; className?: string }) {
   const hovering = useRef(false);
   const hideTimer = useRef<number | undefined>(undefined);
   const hoverTimer = useRef<number | undefined>(undefined);
-  const [english, setEnglish] = useState(false);
+  const [french, setFrench] = useState(false);
 
   useEffect(() => {
     const el = anchor.current;
@@ -77,8 +80,8 @@ function Hint({ term, className }: { term: Term; className?: string }) {
 
     const showFor = (ms: number) => {
       window.clearTimeout(hideTimer.current);
-      setEnglish(true);
-      hideTimer.current = window.setTimeout(() => !hovering.current && setEnglish(false), ms);
+      setFrench(true);
+      hideTimer.current = window.setTimeout(() => !hovering.current && setFrench(false), ms);
     };
     const entry: Entry = { play: () => showFor(SHOW_MS), last: 0 };
 
@@ -94,8 +97,8 @@ function Hint({ term, className }: { term: Term; className?: string }) {
     observer.observe(el);
 
     const target = ctl ?? el;
-    const onFocus = () => target.matches(":focus-visible") && setEnglish(true);
-    const onBlur = () => setEnglish(false);
+    const onFocus = () => target.matches(":focus-visible") && setFrench(true);
+    const onBlur = () => setFrench(false);
     target.addEventListener("focus", onFocus);
     target.addEventListener("blur", onBlur);
     return () => {
@@ -112,39 +115,34 @@ function Hint({ term, className }: { term: Term; className?: string }) {
     if (e.pointerType !== "mouse") return;
     hovering.current = true;
     window.clearTimeout(hoverTimer.current);
-    hoverTimer.current = window.setTimeout(() => setEnglish(true), HOVER_MS);
+    hoverTimer.current = window.setTimeout(() => setFrench(true), HOVER_MS);
   };
   const onPointerLeave = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
     hovering.current = false;
     window.clearTimeout(hoverTimer.current);
-    setEnglish(false);
+    setFrench(false);
   };
-  // A tap on plain text shows the English for a moment; inside a control the tap does its job.
+  // A tap on plain text shows the French for a moment; inside a control the tap does its job.
   const onClick = (e: MouseEvent) => {
     if (inControl.current || (e.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") return;
     window.clearTimeout(hideTimer.current);
-    setEnglish((v) => !v);
-    hideTimer.current = window.setTimeout(() => setEnglish(false), SHOW_MS);
+    setFrench((v) => !v);
+    hideTimer.current = window.setTimeout(() => setFrench(false), SHOW_MS);
   };
 
   return (
     <span
       ref={anchor}
       className={cn("fr-hint", className)}
-      data-english={english || undefined}
+      data-french={french || undefined}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       onClick={onClick}
     >
-      <span lang="fr" className="fr-face fr-fr">
+      <span className="fr-face fr-main">{term.en}</span>
+      <span lang="fr" className="fr-face fr-alt" aria-hidden>
         {term.fr}
-      </span>
-      <span lang="en" className="fr-face fr-en" aria-hidden>
-        {term.en}
-      </span>
-      <span className="sr-only" lang="en">
-        {` (${term.en})`}
       </span>
     </span>
   );

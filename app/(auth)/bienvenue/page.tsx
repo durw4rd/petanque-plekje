@@ -6,7 +6,7 @@ import { copy } from "@/lib/copy";
 import { getSessionUser } from "@/lib/session";
 import { safeNext } from "@/lib/site";
 
-export const metadata: Metadata = { title: copy.auth.welcome.fr, robots: { index: false } };
+export const metadata: Metadata = { title: copy.auth.welcome.en, robots: { index: false } };
 
 export default function WelcomePage({ searchParams }: PageProps<"/bienvenue">) {
   return (

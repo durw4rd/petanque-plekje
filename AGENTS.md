@@ -37,7 +37,7 @@ Sign-in emails go out through Resend when `RESEND_API_KEY` is set. To get the li
 
 ## Where things go
 
-- UI strings: `lib/copy.ts`. The UI is English with French and Dutch flavour ("Carnet", "Jouer ici", "Fanny !"). Every French word is a `term(fr, en, note?)` and is rendered with `<Fr term={…} />` (`components/ui/fr.tsx`), which turns the word into English now and then (a card flip inside links and buttons, a crossfade in text), and on hover, focus or a tap on plain text. Words that read the same in English (Liste, Score, Photos) stay plain strings. New French terms show up in the Lexique on À propos automatically.
+- UI strings: `lib/copy.ts`. The UI is English; French is decoration ("Carnet", "Jouer ici", "Fanny !"). Words with a French twin are `term(fr, en, note?)`, with `en` written as a label, and are rendered with `<Fr term={…} />` (`components/ui/fr.tsx`): the English shows, and now and then it turns into the French (a card flip inside links and buttons, a crossfade in text), also on hover, focus or a tap on plain text. Pass `lower` mid-sentence. New terms show up in the Lexique (glossary) on À propos automatically.
 - Design tokens: `app/globals.css` (`@theme`). Selects get their chevron from a global rule there; never ship the native arrow. Tailwind v4 runs through `@tailwindcss/postcss`.
 - Feature flags: `flags.ts`. A new flag also needs an entry in `scripts/ld-create-flags.ts`, a row in the README table and a safe default: the app must work with no LaunchDarkly configured.
 - Validation: zod schemas in `lib/validation.ts`. Stats: `lib/stats.ts`. Both have unit tests in `tests/`.

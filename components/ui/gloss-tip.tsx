@@ -43,7 +43,7 @@ export function GlossTip() {
         <Fr term={copy.gloss.hello} />{" "}
         {copy.gloss.tip}{" "}
         <Link href="/a-propos#lexique" onClick={dismiss} className="underline underline-offset-4">
-          {copy.about.lexicon.fr}
+          {copy.about.lexicon.en}
         </Link>
       </p>
       <button

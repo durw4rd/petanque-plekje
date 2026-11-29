@@ -68,7 +68,7 @@ export function OnboardingForm({ next, defaultName }: { next: string; defaultNam
         disabled={pending}
         className="mt-8 h-12 w-full rounded-full bg-terra font-semibold text-paper hover:bg-terra-dark disabled:opacity-60"
       >
-        {pending ? "…" : copy.auth.continue}
+        {pending ? "…" : <Fr term={copy.auth.continue} />}
       </button>
     </form>
   );

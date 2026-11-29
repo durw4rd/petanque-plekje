@@ -43,12 +43,16 @@ describe("French terms", () => {
   it("count functions return terms", () => {
     expect(copy.reviews.count(1)).toEqual(term("1 avis", "1 review"));
     expect(copy.reviews.count(3)).toEqual(term("3 avis", "3 reviews"));
-    expect(copy.log.game(2)).toEqual(term("Partie 2", "game 2"));
+    expect(copy.log.game(2)).toEqual(term("Partie 2", "Game 2"));
   });
 
-  it("textOf gives both languages for string-only places", () => {
-    expect(textOf(copy.nav.carnet)).toBe("Carnet (logbook)");
-    expect(textOf("Liste")).toBe("Liste");
+  it("textOf gives the English for string-only places", () => {
+    expect(textOf(copy.nav.carnet)).toBe("Logbook");
+    expect(textOf("Score")).toBe("Score");
+  });
+
+  it("English works as a label: it starts with a capital, a digit or a sign", () => {
+    for (const t of terms) expect(t.en, t.fr).toMatch(/^[A-Z0-9+]/);
   });
 });
 

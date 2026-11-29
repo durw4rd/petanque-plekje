@@ -97,9 +97,10 @@ select:not([multiple]):not([size]) {
 }
 
 /*
- * French words that turn into English now and then (components/ui/fr.tsx). Both texts share one
- * grid cell, so nothing moves. Inside links, buttons and tabs the word flips like a card; in
- * headings and running text it crossfades. The reduced-motion rule below makes either instant.
+ * English words with a French twin that shows now and then (components/ui/fr.tsx). Both texts
+ * share one grid cell, so nothing moves. Inside links, buttons and tabs the word flips like a
+ * card; in headings and running text it crossfades. The reduced-motion rule below makes either
+ * instant. The French is set in italics: it's the decoration.
  */
 .fr-hint {
   display: inline-grid;
@@ -110,39 +111,29 @@ select:not([multiple]):not([size]) {
   grid-area: 1 / 1;
   white-space: nowrap;
 }
-.fr-fr {
-  text-decoration-line: underline;
-  text-decoration-style: dotted;
-  text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
-  text-underline-offset: 0.22em;
-}
-.fr-en {
+.fr-alt {
   font-style: italic;
-}
-.fr-hint:not(:is(a, button, [role="tab"], label, summary) .fr-hint) {
-  cursor: help;
 }
 .fr-hint:focus-visible {
   outline-offset: 1px;
   border-radius: 2px;
 }
 
-/* Running text and headings: crossfade, the English rising a touch. */
+/* Running text and headings: crossfade, the French rising a touch. */
 .fr-hint .fr-face {
   transition:
     opacity 0.45s var(--ease-out-soft),
     transform 0.45s var(--ease-out-soft);
 }
-.fr-hint .fr-en {
+.fr-hint .fr-alt {
   opacity: 0;
   transform: translateY(0.15em);
 }
-.fr-hint[data-english] .fr-fr {
+.fr-hint[data-french] .fr-main {
   opacity: 0;
   transform: translateY(-0.15em);
 }
-.fr-hint[data-english] .fr-en {
+.fr-hint[data-french] .fr-alt {
   opacity: 1;
   transform: none;
 }
@@ -156,19 +147,19 @@ select:not([multiple]):not([size]) {
   backface-visibility: hidden;
   transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
-:is(a, button, [role="tab"], label, summary) .fr-hint .fr-fr {
+:is(a, button, [role="tab"], label, summary) .fr-hint .fr-main {
   opacity: 1;
   transform: rotateX(0deg);
 }
-:is(a, button, [role="tab"], label, summary) .fr-hint .fr-en {
+:is(a, button, [role="tab"], label, summary) .fr-hint .fr-alt {
   opacity: 1;
   transform: rotateX(-180deg);
 }
-:is(a, button, [role="tab"], label, summary) .fr-hint[data-english] .fr-fr {
+:is(a, button, [role="tab"], label, summary) .fr-hint[data-french] .fr-main {
   opacity: 1;
   transform: rotateX(180deg);
 }
-:is(a, button, [role="tab"], label, summary) .fr-hint[data-english] .fr-en {
+:is(a, button, [role="tab"], label, summary) .fr-hint[data-french] .fr-alt {
   transform: rotateX(0deg);
 }
 

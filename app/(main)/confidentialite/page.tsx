@@ -6,7 +6,7 @@ import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 
 export const metadata: Metadata = {
-  title: copy.privacy.title.fr,
+  title: copy.privacy.title.en,
   description: "What Plekje stores about you, who can see it, and how to get it deleted.",
 };
 

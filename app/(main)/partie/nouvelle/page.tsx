@@ -8,7 +8,7 @@ import { getSpots } from "@/lib/data/spots";
 import { getSessionUser } from "@/lib/session";
 import { sessionLoggingEnabled, sessionSettings } from "@/flags";
 
-export const metadata: Metadata = { title: copy.log.title.fr, robots: { index: false } };
+export const metadata: Metadata = { title: copy.log.title.en, robots: { index: false } };
 
 export default function NewSessionPage({ searchParams }: PageProps<"/partie/nouvelle">) {
   return (

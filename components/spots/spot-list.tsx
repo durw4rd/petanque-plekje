@@ -162,7 +162,9 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
       {clubs.length > 0 && (
         <section className="mt-12">
           <CrossDivider />
-          <h2 className="mt-8 text-2xl font-semibold">{copy.list.clubs}</h2>
+          <h2 className="mt-8 text-2xl font-semibold">
+            <Fr term={copy.list.clubs} />
+          </h2>
           <p className="mt-1 text-sm text-ink-2">{copy.list.clubsHelp}</p>
           <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
             {clubs.map((club) => (

@@ -92,7 +92,7 @@ export function SessionCard({
         </div>
         {session.visibility === "private" && (
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5 text-xs text-ink-2">
-            <LockIcon className="size-3.5" /> {copy.session.private}
+            <LockIcon className="size-3.5" /> <Fr term={copy.session.private} />
           </span>
         )}
       </div>
