@@ -5,11 +5,12 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { CarnetIcon, ListIcon, MapIcon, PlusIcon } from "@/components/ui/icons";
+import { Fr } from "@/components/ui/fr";
 import { cn } from "@/lib/cn";
-import { copy } from "@/lib/copy";
+import { copy, textOf, type Term } from "@/lib/copy";
 
 /** `segment` is the first folder under (main): null for the map, "liste", "spots", "carnet", "sessions", "partie"… */
-type Tab = { href: string; label: string; icon: (p: { className?: string }) => ReactNode; match: (s: string | null) => boolean };
+type Tab = { href: string; label: Term | string; icon: (p: { className?: string }) => ReactNode; match: (s: string | null) => boolean };
 
 const TABS: Tab[] = [
   { href: "/", label: copy.nav.map, icon: MapIcon, match: (s) => s === null },
@@ -36,7 +37,9 @@ function TabLink({ tab, active, vertical }: { tab: Tab; active: boolean; vertica
       )}
     >
       <Icon className={cn("size-6 transition-transform", active && "scale-105")} />
-      <span>{tab.label}</span>
+      <span>
+        <Fr term={tab.label} />
+      </span>
       <span className={cn("mt-0.5 h-[3px] w-3 rounded-full transition-colors", active ? "bg-terra" : "bg-transparent")} />
     </Link>
   );
@@ -91,7 +94,7 @@ function Bars({ segment, logSlot }: { segment: string | null | undefined; logSlo
         ))}
         <div className="mt-2">{logSlot}</div>
         <Link href="/a-propos" className="mt-auto text-[11px] text-ink-3 hover:text-ink">
-          {copy.nav.about}
+          <Fr term={copy.nav.about} />
         </Link>
       </nav>
     </>
@@ -103,12 +106,14 @@ export function LogButton({ href = "/partie/nouvelle" }: { href?: string }) {
     <Link
       href={href}
       className="group flex flex-col items-center gap-0.5 text-[11px] font-medium text-terra"
-      aria-label={`${copy.log.title}`}
+      aria-label={textOf(copy.log.title)}
     >
       <span className="-mt-5 flex size-14 items-center justify-center rounded-full bg-terra text-paper shadow-float ring-4 ring-paper transition-transform group-active:scale-95 md:mt-0 md:size-12">
         <PlusIcon className="size-6" />
       </span>
-      <span>{copy.nav.log}</span>
+      <span>
+        <Fr term={copy.nav.log} />
+      </span>
     </Link>
   );
 }

@@ -6,13 +6,14 @@ import { LogoMark } from "@/components/brand/logo-mark";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Avatar } from "@/components/reviews/review-list";
 import { SessionCard } from "@/components/sessions/session-card";
+import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 import { getCarnetSessions, type SessionView } from "@/lib/data/sessions";
 import { formatMonth } from "@/lib/format";
 import { getSessionUser, type SessionUser } from "@/lib/session";
 import { carnetStats } from "@/lib/stats";
 
-export const metadata: Metadata = { title: copy.carnet.title, robots: { index: false } };
+export const metadata: Metadata = { title: copy.carnet.title.fr, robots: { index: false } };
 
 export default function CarnetPage() {
   return (
@@ -38,13 +39,15 @@ function SignedOut() {
   return (
     <div className="mx-auto max-w-md px-6 pt-10 pb-28 text-center">
       <LogoMark className="mx-auto h-16 w-auto" />
-      <h1 className="mt-6 text-3xl font-semibold">{copy.carnet.title}</h1>
+      <h1 className="mt-6 text-3xl font-semibold">
+        <Fr term={copy.carnet.title} />
+      </h1>
       <p className="mt-3 text-ink-2">{copy.carnet.signedOut}</p>
       <Link
         href="/sign-in?next=/carnet"
         className="mt-8 inline-flex h-12 items-center rounded-full bg-terra px-8 font-semibold text-paper hover:bg-terra-dark"
       >
-        {copy.auth.signIn}
+        <Fr term={copy.auth.signIn} />
       </Link>
     </div>
   );
@@ -74,7 +77,9 @@ function SignedIn({ user, sessions }: { user: SessionUser; sessions: SessionView
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={user.name} image={user.image} size={44} />
           <div className="min-w-0">
-            <h1 className="text-[1.7rem] leading-tight font-semibold">{copy.carnet.title}</h1>
+            <h1 className="text-[1.7rem] leading-tight font-semibold">
+              <Fr term={copy.carnet.title} />
+            </h1>
             <p className="truncate text-sm text-ink-3">
               {user.name}
               {user.username && ` · @${user.username}`}
@@ -86,13 +91,17 @@ function SignedIn({ user, sessions }: { user: SessionUser; sessions: SessionView
 
       {sessions.length === 0 ? (
         <div className="mt-12 text-center">
-          <p className="font-display text-2xl text-ink-2 italic">{copy.carnet.empty}</p>
-          <p className="mt-2 text-sm text-ink-3">{copy.carnet.emptyHelp}</p>
+          <p className="font-display text-2xl text-ink-2 italic">
+            <Fr term={copy.carnet.empty} />
+          </p>
+          <p className="mt-2 text-sm text-ink-3">
+            {copy.carnet.emptyHelp} <Fr term={copy.letsPlay} />
+          </p>
           <Link
             href="/partie/nouvelle"
             className="mt-6 inline-flex h-12 items-center rounded-full bg-terra px-6 font-semibold text-paper hover:bg-terra-dark"
           >
-            {copy.log.title}
+            <Fr term={copy.log.title} />
           </Link>
         </div>
       ) : (

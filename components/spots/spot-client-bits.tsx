@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { SpotMap } from "@/components/map/spot-map";
 import type { MapStyleKey } from "@/components/map/map-style";
+import { Fr } from "@/components/ui/fr";
 import { BikeIcon, ShareIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
+import { copy, type Term } from "@/lib/copy";
 import type { SpotSummary } from "@/lib/data/spots";
 import { bikeMinutes, formatDistance, haversine, type LatLng } from "@/lib/geo";
 import { positionOf, resumeIfGranted, useLocation } from "@/lib/location";
@@ -48,7 +50,7 @@ export function ShareButton({ title, className }: { title: string; className?: s
       className={cn("flex h-12 items-center justify-center gap-2 rounded-full border border-ink/15 px-4 font-medium hover:border-ink/30", className)}
     >
       <ShareIcon className="size-5" />
-      {copied ? "Link copied" : "Partager"}
+      {copied ? copy.spot.linkCopied : <Fr term={copy.spot.share} />}
     </button>
   );
 }
@@ -78,7 +80,7 @@ export function SpotMiniMap({
   );
 }
 
-type Tab = { id: string; label: string; count?: number; content: ReactNode };
+type Tab = { id: string; label: Term | string; count?: number; content: ReactNode };
 
 /** Infos / Avis / Parties. The hash (#avis, #parties) deep-links a tab. */
 export function SpotTabs({ tabs }: { tabs: Tab[] }) {
@@ -109,7 +111,7 @@ export function SpotTabs({ tabs }: { tabs: Tab[] }) {
               active === t.id ? "text-ink" : "text-ink-3 hover:text-ink-2",
             )}
           >
-            {t.label}
+            <Fr term={t.label} />
             {t.count ? <span className="ml-1.5 text-xs text-ink-3">{t.count}</span> : null}
             <span className={cn("absolute inset-x-3 -bottom-px h-0.5 rounded-full", active === t.id ? "bg-terra" : "bg-transparent")} />
           </button>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { GoogleIcon } from "@/components/ui/icons";
 import { authClient } from "@/lib/auth-client";
+import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 
 type Props = { next: string; google: boolean; magicLink: boolean };
@@ -27,7 +28,9 @@ export function SignInCard({ next, google, magicLink }: Props) {
 
   return (
     <div>
-      <h1 className="text-4xl font-semibold">{copy.auth.welcome}</h1>
+      <h1 className="text-4xl font-semibold">
+        <Fr term={copy.auth.welcome} />
+      </h1>
       <p className="mt-2 text-ink-2">{copy.auth.signInHelp}</p>
 
       <div className="mt-8 flex flex-col gap-3">

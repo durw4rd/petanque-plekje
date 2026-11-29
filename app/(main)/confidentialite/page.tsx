@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CrossDivider, GableLine } from "@/components/brand/gable-line";
+import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 
 export const metadata: Metadata = {
-  title: copy.privacy.title,
+  title: copy.privacy.title.fr,
   description: "What Plekje stores about you, who can see it, and how to get it deleted.",
 };
 
@@ -20,7 +21,9 @@ export default function PrivacyPage() {
   return (
     <div className="h-full overflow-y-auto">
       <article className="mx-auto max-w-xl px-5 pt-[calc(2rem+env(safe-area-inset-top))] pb-10 md:px-8 md:pt-12">
-        <h1 className="text-4xl font-semibold">{copy.privacy.title}</h1>
+        <h1 className="text-4xl font-semibold">
+          <Fr term={copy.privacy.title} />
+        </h1>
         <p className="mt-2 text-sm text-ink-3">Privacy policy · last updated {copy.privacy.updated}</p>
         <p className="mt-4 text-lg leading-relaxed text-ink-2">
           Plekje is a personal, non-commercial project. It keeps only what it needs to run your account and your carnet, and never sells or
@@ -91,7 +94,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Link href="/a-propos" className="mt-10 inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-paper">
-          {copy.about.title}
+          <Fr term={copy.about.title} />
         </Link>
       </article>
       <GableLine className="h-32" />

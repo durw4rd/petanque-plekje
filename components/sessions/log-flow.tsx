@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { attachPhotos, lookupUsername, saveSession } from "@/app/(main)/partie/actions";
+import { Fr } from "@/components/ui/fr";
 import { CameraIcon, ChevronLeft, CloseIcon, LockIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
-import { copy } from "@/lib/copy";
+import { copy, textOf } from "@/lib/copy";
 import type { RosterPlayer } from "@/lib/data/sessions";
 import { formatDistance, haversine } from "@/lib/geo";
 import { positionOf, resumeIfGranted, startWatching, useLocation } from "@/lib/location";
@@ -201,16 +202,18 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
           type="button"
           onClick={() => (draft.step > 0 ? go(draft.step - 1) : router.back())}
           className="-ml-2 flex size-10 items-center justify-center rounded-full hover:bg-paper-2"
-          aria-label={copy.log.back}
+          aria-label={textOf(copy.log.back)}
         >
           <ChevronLeft className="size-6" />
         </button>
-        <h1 className="text-2xl font-semibold">{editing ? "Modifier la partie" : copy.log.title}</h1>
+        <h1 className="text-2xl font-semibold">
+          <Fr term={editing ? copy.log.editTitle : copy.log.title} />
+        </h1>
       </header>
 
       <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Steps">
         {STEPS.map((label, i) => (
-          <li key={label}>
+          <li key={i}>
             <button
               type="button"
               disabled={i > draft.step && !editing}
@@ -219,7 +222,9 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
               aria-current={i === draft.step ? "step" : undefined}
             >
               <span className={cn("block h-1 rounded-full", i <= draft.step ? "bg-terra" : "bg-line")} />
-              <span className={cn("mt-1.5 block text-xs", i === draft.step ? "font-medium text-ink" : "text-ink-3")}>{label}</span>
+              <span className={cn("mt-1.5 block text-xs", i === draft.step ? "font-medium text-ink" : "text-ink-3")}>
+                <Fr term={label} />
+              </span>
             </button>
           </li>
         ))}
@@ -279,7 +284,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
               onClick={() => go(draft.step + 1)}
               className="h-12 flex-1 rounded-full bg-ink font-semibold text-paper transition-opacity disabled:opacity-35"
             >
-              {copy.log.next}
+              <Fr term={copy.log.next} />
             </button>
           ) : (
             <button
@@ -288,7 +293,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
               onClick={submit}
               className="h-12 flex-1 rounded-full bg-terra font-semibold text-paper hover:bg-terra-dark disabled:opacity-60"
             >
-              {saving ? (progress ?? copy.log.saving) : copy.log.save}
+              {saving ? (progress ?? copy.log.saving) : <Fr term={copy.log.save} />}
             </button>
           )}
         </div>
@@ -449,7 +454,9 @@ function StepWho({
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <h2 className="text-lg font-semibold">{copy.log.steps.who}</h2>
+        <h2 className="text-lg font-semibold">
+          <Fr term={copy.log.steps.who} />
+        </h2>
         <p className="mt-1 text-sm text-ink-2">Tap names to add them, then put each player in a team.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {available.map((r) => (
@@ -507,7 +514,7 @@ function StepWho({
             </label>
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-full px-4 text-sm text-ink-2">
-                {copy.log.back}
+                <Fr term={copy.log.back} />
               </button>
               <button
                 type="button"
@@ -525,7 +532,9 @@ function StepWho({
       <section className="grid grid-cols-2 gap-3">
         {(["a", "b"] as const).map((team) => (
           <div key={team} className={cn("rounded-2xl border p-3", team === "a" ? "border-ink/15 bg-card" : "border-terra/25 bg-terra-soft/30")}>
-            <h3 className="text-sm font-semibold">{team === "a" ? copy.log.teamA : copy.log.teamB}</h3>
+            <h3 className="text-sm font-semibold">
+              <Fr term={team === "a" ? copy.log.teamA : copy.log.teamB} />
+            </h3>
             <ul className="mt-2 flex min-h-12 flex-col gap-1.5">
               {draft.players
                 .filter((p) => draft.teams[p.key] === team)
@@ -544,7 +553,7 @@ function StepWho({
                       type="button"
                       onClick={() => setTeam(p.key, team === "a" ? "b" : "a")}
                       className="rounded-full px-1.5 text-xs text-ink-3 hover:text-ink"
-                      aria-label={`Move ${nameOf(p)} to ${team === "a" ? copy.log.teamB : copy.log.teamA}`}
+                      aria-label={`Move ${nameOf(p)} to ${textOf(team === "a" ? copy.log.teamB : copy.log.teamA)}`}
                     >
                       {team === "a" ? "→" : "←"}
                     </button>
@@ -562,7 +571,10 @@ function StepWho({
           </div>
         ))}
       </section>
-      <p className="text-center text-xs text-ink-3">1–3 players a side: tête-à-tête, doublette or triplette.</p>
+      <p className="text-center text-xs text-ink-3">
+        1–3 players a side: <Fr term={copy.formats["tete-a-tete"]} />, <Fr term={copy.formats.doublette} /> or{" "}
+        <Fr term={copy.formats.triplette} />.
+      </p>
     </div>
   );
 }
@@ -623,7 +635,9 @@ function StepScore({
       {draft.games.map((g, i) => (
         <section key={i} className="rounded-2xl border border-line bg-card p-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold">{copy.log.game(i + 1)}</h2>
+            <h2 className="font-display text-lg font-semibold">
+              <Fr term={copy.log.game(i + 1)} />
+            </h2>
             {draft.games.length > 1 && (
               <button
                 type="button"
@@ -639,7 +653,9 @@ function StepScore({
             <Stepper value={g.scoreB} onChange={(n) => setGame(i, { scoreB: n })} label={teamB.join(", ")} max={target} />
           </div>
           {Math.min(g.scoreA, g.scoreB) === 0 && Math.max(g.scoreA, g.scoreB) >= target && (
-            <p className="mt-3 text-center font-display text-terra italic">{copy.session.fanny}</p>
+            <p className="mt-3 text-center font-display text-terra italic">
+              <Fr term={copy.session.fanny} />
+            </p>
           )}
         </section>
       ))}
@@ -648,7 +664,7 @@ function StepScore({
         onClick={() => update({ games: [...draft.games, { scoreA: 0, scoreB: 0 }] })}
         className="h-12 rounded-full border border-dashed border-ink/30 font-medium text-ink-2 hover:border-ink/50"
       >
-        {copy.log.addGame}
+        <Fr term={copy.log.addGame} />
       </button>
     </div>
   );

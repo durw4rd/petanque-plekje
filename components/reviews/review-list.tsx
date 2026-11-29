@@ -1,4 +1,5 @@
 import { RatingBoules } from "@/components/spots/rating-boules";
+import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 import type { Review } from "@/lib/data/reviews";
 import { relativeDay } from "@/lib/format";
@@ -24,7 +25,7 @@ export function ReviewList({ reviews, excludeUserId }: { reviews: Review[]; excl
   if (shown.length === 0) {
     const onlyMine = reviews.length > 0;
     return (
-      <p className="py-6 text-center font-display text-ink-2 italic">{onlyMine ? "No other reviews yet." : copy.spot.noReviews}</p>
+      <p className="py-6 text-center font-display text-ink-2 italic">{onlyMine ? "No other reviews yet." : <Fr term={copy.spot.noReviews} />}</p>
     );
   }
   return (

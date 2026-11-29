@@ -96,6 +96,53 @@ select:not([multiple]):not([size]) {
   font-variation-settings: "opsz" 144;
 }
 
+/*
+ * French words with an English hint (components/ui/fr.tsx): a quiet dotted underline, and a
+ * small ink bubble in the top layer. The popover's UA styles centre it; we place it by hand.
+ */
+.fr-term {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, currentColor 50%, transparent);
+  text-underline-offset: 0.22em;
+}
+.fr-hint:not([data-in-control]) {
+  cursor: help;
+}
+.fr-hint:not([data-in-control]):focus-visible {
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.fr-hint[data-in-control] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.fr-bubble {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  max-width: min(16rem, calc(100vw - 16px));
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.6rem;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  pointer-events: auto;
+}
+
 /* MapLibre: quiet, on-brand controls and attribution. */
 .maplibregl-ctrl-attrib {
   @apply text-[10px] text-ink-3;

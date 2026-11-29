@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { LogButton, LogButtonPlaceholder, TabBar } from "@/components/nav/tab-bar";
+import { GlossTip } from "@/components/ui/gloss-tip";
 import { sessionLoggingEnabled } from "@/flags";
 
 async function LogSlot() {
@@ -18,6 +19,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
         }
       />
       <div className="relative min-h-0 flex-1">{children}</div>
+      <GlossTip />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { ReviewList } from "@/components/reviews/review-list";
 import { SessionCard } from "@/components/sessions/session-card";
 import { RatingBoules } from "@/components/spots/rating-boules";
 import { DistanceChip, ShareButton, SpotMiniMap, SpotTabs } from "@/components/spots/spot-client-bits";
+import { Fr } from "@/components/ui/fr";
 import { ChevronLeft } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
 import { getReviews } from "@/lib/data/reviews";
@@ -83,7 +84,7 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
               <RatingBoules value={spot.avgRating} size="md" />
               <span className="text-ink-3">
                 {spot.avgRating != null ? `${String(spot.avgRating).replace(".", ",")} · ` : ""}
-                {spot.reviewCount ? copy.reviews.count(spot.reviewCount) : copy.spot.noReviews}
+                <Fr term={spot.reviewCount ? copy.reviews.count(spot.reviewCount) : copy.spot.noReviews} />
               </span>
             </span>
             <DistanceChip to={spot} />
@@ -100,7 +101,7 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
             rel="noopener"
             className="flex h-12 items-center justify-center rounded-full border border-ink/15 font-medium hover:border-ink/30"
           >
-            {copy.spot.directions}
+            <Fr term={copy.spot.directions} />
           </a>
           <ShareButton title={`${spot.name} · Plekje`} className="col-span-2 sm:col-span-1" />
         </div>
@@ -166,7 +167,7 @@ async function PlayHere({ slug }: { slug: string }) {
       href={`/partie/nouvelle?spot=${slug}`}
       className="flex h-12 items-center justify-center rounded-full bg-terra font-semibold text-paper hover:bg-terra-dark"
     >
-      {copy.spot.playHere}
+      <Fr term={copy.spot.playHere} />
     </Link>
   );
 }
@@ -195,7 +196,7 @@ function InfoPanel({ spot, neighbours }: { spot: SpotSummary; neighbours: { s: S
       {neighbours.length > 0 && (
         <section className="mt-8">
           <CrossDivider />
-          <h2 className="mt-6 text-xl font-semibold">Nearby pitches</h2>
+          <h2 className="mt-6 text-xl font-semibold">{copy.spot.nearby}</h2>
           <ul className="mt-3 flex flex-col gap-2">
             {neighbours.map(({ s, d }) => (
               <li key={s.id}>
@@ -249,7 +250,7 @@ async function GamesPanel({ spot }: { spot: SpotSummary }) {
       <div className="py-6 text-center">
         <p className="font-display text-lg text-ink-2 italic">{copy.spot.noGamesYet}</p>
         <Link href={`/partie/nouvelle?spot=${spot.slug}`} className="mt-2 inline-block text-sm font-medium text-terra">
-          {copy.log.title} →
+          <Fr term={copy.log.title} /> →
         </Link>
       </div>
     );

@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CrossDivider } from "@/components/brand/gable-line";
-import { GameRow } from "@/components/sessions/session-card";
+import { Formats, GameRow } from "@/components/sessions/session-card";
 import { OwnerActions, PhotoGrid, UntagButton } from "@/components/sessions/session-actions";
+import { Fr } from "@/components/ui/fr";
 import { ChevronLeft, LockIcon } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
 import { getSessionForViewer } from "@/lib/data/sessions";
 import { formatDate, formatTime } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
-import { FORMAT_LABEL } from "@/components/sessions/session-card";
 
 export const metadata: Metadata = { title: "Partie", robots: { index: false } };
 
@@ -31,16 +31,17 @@ async function SessionDetail({ params }: Pick<PageProps<"/sessions/[id]">, "para
   const access = await getSessionForViewer(id, user?.id ?? null);
   if (!access) notFound();
   const { session: s, canEdit, isTagged } = access;
-  const formats = [...new Set(s.games.map((g) => FORMAT_LABEL[g.format]))].join(" · ");
 
   return (
     <article className="mx-auto max-w-xl px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8">
       <Link href={user ? "/carnet" : `/spots/${s.spot.slug}#parties`} className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full pr-3 pl-1 text-sm font-medium hover:bg-paper-2">
-        <ChevronLeft className="size-5" /> {user ? copy.nav.carnet : s.spot.name}
+        <ChevronLeft className="size-5" /> {user ? <Fr term={copy.nav.carnet} /> : s.spot.name}
       </Link>
 
       <header className="mt-3">
-        <p className="text-[11px] font-medium tracking-[0.14em] text-terra uppercase">{formats}</p>
+        <p className="text-[11px] font-medium tracking-[0.14em] text-terra uppercase">
+          <Formats games={s.games} />
+        </p>
         <h1 className="mt-1 text-[2rem] leading-tight font-semibold">
           <Link href={`/spots/${s.spot.slug}`} className="hover:underline hover:decoration-terra/40 hover:underline-offset-4">
             {s.spot.name}
@@ -64,7 +65,11 @@ async function SessionDetail({ params }: Pick<PageProps<"/sessions/[id]">, "para
         <div className="divide-y divide-line/70">
           {s.games.map((g) => (
             <div key={g.id}>
-              {s.games.length > 1 && <p className="pt-3 text-xs text-ink-3">{copy.log.game(g.seq)}</p>}
+              {s.games.length > 1 && (
+                <p className="pt-3 text-xs text-ink-3">
+                  <Fr term={copy.log.game(g.seq)} />
+                </p>
+              )}
               <GameRow game={g} viewerId={user?.id} />
             </div>
           ))}
