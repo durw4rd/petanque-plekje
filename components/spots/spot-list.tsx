@@ -78,9 +78,18 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-10 md:pb-12">
       <header>
-        <h1 className="text-[2rem] leading-none font-semibold">
-          <Fr term={copy.list.title} />
-        </h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-[2rem] leading-none font-semibold">
+            <Fr term={copy.list.title} />
+          </h1>
+          <Link
+            href="/terrain/nouveau"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-ink/15 bg-card pr-3.5 pl-2.5 text-sm font-medium text-ink-2 hover:border-ink/30 hover:text-ink"
+          >
+            <PlusIcon className="size-4 text-terra" />
+            {copy.addSpot.short}
+          </Link>
+        </div>
         <p className="mt-2 text-sm text-ink-2">{copy.list.subtitle(spots.length)}</p>
         <div className="tricolore mt-4 w-16 rounded-full" />
       </header>

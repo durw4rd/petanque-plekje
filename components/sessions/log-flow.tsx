@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { attachPhotos, lookupUsername, saveSession } from "@/app/(main)/partie/actions";
 import { Fr } from "@/components/ui/fr";
-import { CameraIcon, ChevronLeft, CloseIcon, LockIcon } from "@/components/ui/icons";
+import { CameraIcon, ChevronLeft, CloseIcon, LockIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy, textOf } from "@/lib/copy";
 import type { RosterPlayer } from "@/lib/data/sessions";
@@ -409,9 +409,10 @@ function StepWhere({
             <Link
               href="/terrain/nouveau?then=partie"
               onClick={() => sessionStorage.setItem(ADDING_PITCH_KEY, "1")}
-              className="font-medium text-terra hover:text-terra-dark"
+              className="ml-1 inline-flex h-8 items-center gap-1 rounded-full border border-ink/15 bg-card pr-3 pl-2 align-middle font-medium text-ink-2 hover:border-ink/30 hover:text-ink"
             >
-              {copy.addSpot.addIt} →
+              <PlusIcon className="size-3.5 text-terra" />
+              {copy.addSpot.addIt}
             </Link>
             {pendingPhotos > 0 && <span className="block text-xs">{copy.addSpot.photosStayBehind}</span>}
           </p>

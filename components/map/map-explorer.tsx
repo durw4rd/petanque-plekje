@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
 import { SpotSheet } from "@/components/spots/spot-sheet";
-import { LocateIcon } from "@/components/ui/icons";
+import { LocateIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
 import type { Club, SpotSummary } from "@/lib/data/spots";
@@ -98,6 +99,13 @@ export function MapExplorer({ spots, clubs, styleKey, playedSpotIds, loggingEnab
           spot && "max-md:pointer-events-none max-md:opacity-0",
         )}
       >
+        <Link
+          href="/terrain/nouveau"
+          className="flex h-10 items-center gap-1.5 rounded-full border border-line bg-card pr-3.5 pl-2.5 text-sm font-medium text-ink-2 shadow-float transition-colors hover:bg-paper hover:text-ink"
+        >
+          <PlusIcon className="size-4 text-terra" />
+          {copy.addSpot.short}
+        </Link>
         {location.status === "denied" && (
           <p className="max-w-56 rounded-xl bg-card px-3 py-2 text-xs text-ink-2 shadow-float">{copy.map.locationDenied}</p>
         )}

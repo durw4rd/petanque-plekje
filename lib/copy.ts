@@ -103,6 +103,7 @@ export const copy = {
   addSpot: {
     title: term("Nouveau terrain", "New pitch"),
     cta: "Add a missing pitch",
+    short: "Add a pitch",
     notListed: "Pitch not on the list?",
     addIt: "Add it",
     photosStayBehind: "The photos you picked won't come along; add them again when you're back.",
