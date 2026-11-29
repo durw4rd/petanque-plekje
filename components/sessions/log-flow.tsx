@@ -135,6 +135,10 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
   }, [draft, editing, initial]);
 
   const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  // Where the back chevron leads from the first step. Not router.back(): after signing in, the
+  // previous history entry is the sign-in hand-off, which bounces straight back here, and a
+  // page opened in a new tab has no history at all.
+  const exitHref = editing ? `/sessions/${editing.sessionId}` : initialSpotSlug ? `/spots/${initialSpotSlug}` : "/";
   const go = (step: number) => {
     setError(null);
     update({ step });
@@ -208,7 +212,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
       <header className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => (draft.step > 0 ? go(draft.step - 1) : router.back())}
+          onClick={() => (draft.step > 0 ? go(draft.step - 1) : router.push(exitHref))}
           className="-ml-2 flex size-10 items-center justify-center rounded-full hover:bg-paper-2"
           aria-label={textOf(copy.log.back)}
         >
