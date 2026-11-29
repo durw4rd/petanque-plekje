@@ -190,7 +190,12 @@ export async function deleteSpotPhoto(photoId: string): Promise<ActionState> {
     .innerJoin(spots, eq(spots.id, spotPhotos.spotId))
     .where(eq(spotPhotos.id, photoId));
   if (!row || row.userId !== me.id) return { ok: false, error: "You can only delete photos you added." };
-  await del(row.pathname).catch(() => {});
+  // Keep the row if the file can't be removed, so the photo can still be deleted later and no blob is lost track of.
+  try {
+    await del(row.pathname);
+  } catch {
+    return { ok: false, error: "Couldn't delete the photo. Try again." };
+  }
   await db.transaction(async (tx) => {
     await tx.delete(spotPhotos).where(eq(spotPhotos.id, row.id));
     await tx.insert(spotEdits).values({ spotId: row.spotId, userId: me.id, kind: "photo_remove", before: { photoId: row.id } });

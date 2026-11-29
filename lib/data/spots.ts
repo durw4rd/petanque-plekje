@@ -211,6 +211,21 @@ export async function getSpotPhotos(spotId: string): Promise<SpotPhoto[]> {
   }));
 }
 
+/**
+ * Photo counts the upload limits use: hidden photos included, as the server counts them.
+ * Not cached: it's per viewer, and right after an upload it must be current.
+ */
+export async function getSpotPhotoCounts(spotId: string, userId: string | null): Promise<{ mine: number; all: number }> {
+  const [row] = await db
+    .select({
+      all: sql<number>`count(*)::int`,
+      mine: userId ? sql<number>`count(*) filter (where ${spotPhotos.userId} = ${userId})::int` : sql<number>`0`,
+    })
+    .from(spotPhotos)
+    .where(eq(spotPhotos.spotId, spotId));
+  return { mine: Number(row?.mine ?? 0), all: Number(row?.all ?? 0) };
+}
+
 export async function getClubs(): Promise<Club[]> {
   "use cache";
   cacheLife("days");

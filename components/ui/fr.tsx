@@ -7,6 +7,8 @@ import type { Term } from "@/lib/copy";
 /** Ancestors whose tap does something; inside them, a tap keeps doing it and a long press shows the English. */
 const CONTROL = "a,button,[role=tab],label,summary";
 const HOVER_MS = 280;
+/** Grace period before a hovered bubble closes, so the pointer can cross the gap onto it. */
+const LEAVE_MS = 250;
 const HOLD_MS = 450;
 const GAP = 8;
 
@@ -34,6 +36,7 @@ function Hint({ term, className }: { term: Term; className?: string }) {
   const bubble = useRef<HTMLSpanElement>(null);
   const control = useRef<HTMLElement | null>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
+  const leaveTimer = useRef<number | undefined>(undefined);
   const holdTimer = useRef<number | undefined>(undefined);
   const swallowClick = useRef(false);
   const pointerType = useRef<string>("mouse");
@@ -54,6 +57,7 @@ function Hint({ term, className }: { term: Term; className?: string }) {
 
   const hide = useCallback(() => {
     window.clearTimeout(hoverTimer.current);
+    window.clearTimeout(leaveTimer.current);
     const b = bubble.current;
     if (b?.matches(":popover-open")) b.hidePopover();
     setOpen(false);
@@ -87,6 +91,7 @@ function Hint({ term, className }: { term: Term; className?: string }) {
       target.removeEventListener("focus", onFocus);
       target.removeEventListener("blur", hide);
       window.clearTimeout(hoverTimer.current);
+      window.clearTimeout(leaveTimer.current);
       window.clearTimeout(holdTimer.current);
       if (current?.owner === owner) current = null;
     };
@@ -109,13 +114,19 @@ function Hint({ term, className }: { term: Term; className?: string }) {
     };
   }, [open, hide]);
 
+  // The bubble is a DOM child of the word, so moving onto it counts as entering the word again.
   const onPointerEnter = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
+    window.clearTimeout(leaveTimer.current);
+    if (open) return;
     window.clearTimeout(hoverTimer.current);
     hoverTimer.current = window.setTimeout(show, HOVER_MS);
   };
   const onPointerLeave = (e: PointerEvent) => {
-    if (e.pointerType === "mouse") hide();
+    if (e.pointerType !== "mouse") return;
+    window.clearTimeout(hoverTimer.current);
+    window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(hide, LEAVE_MS);
   };
   const onPointerDown = (e: PointerEvent) => {
     pointerType.current = e.pointerType;

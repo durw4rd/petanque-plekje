@@ -15,7 +15,15 @@ import { ChevronLeft } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
 import { getReviews } from "@/lib/data/reviews";
 import { getSpotSessions } from "@/lib/data/sessions";
-import { getSpotBySlug, getSpotDetails, getSpotPhotos, getSpots, getSpotSlugs, type SpotSummary } from "@/lib/data/spots";
+import {
+  getSpotBySlug,
+  getSpotDetails,
+  getSpotPhotoCounts,
+  getSpotPhotos,
+  getSpots,
+  getSpotSlugs,
+  type SpotSummary,
+} from "@/lib/data/spots";
 import { surfaceLabel } from "@/lib/format";
 import { directionsUrl, haversine } from "@/lib/geo";
 import { getSessionUser } from "@/lib/session";
@@ -239,10 +247,11 @@ async function Contributions({ spot }: { spot: SpotSummary }) {
     getSessionUser(),
     contributionsEnabled(),
   ]);
+  const counts = await getSpotPhotoCounts(spot.id, user?.id ?? null);
   const signInHref = `/sign-in?next=/spots/${spot.slug}`;
   const canEdit = Boolean(user) && enabled && spot.isActive;
   const mine = user ? photos.filter((p) => p.userId === user.id).map((p) => p.id) : [];
-  const room = Math.max(0, Math.min(SPOT_PHOTOS_PER_USER - mine.length, SPOT_PHOTOS_MAX - photos.length));
+  const room = Math.max(0, Math.min(SPOT_PHOTOS_PER_USER - counts.mine, SPOT_PHOTOS_MAX - counts.all));
   return (
     <div className="flex flex-col gap-8">
       {user && !enabled && <p className="rounded-2xl bg-paper-2 px-4 py-3 text-sm text-ink-2">{copy.spot.contributionsPaused}</p>}
