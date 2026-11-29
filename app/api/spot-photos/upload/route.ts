@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         if (mine.n >= SPOT_PHOTOS_PER_USER) throw new Error(`At most ${SPOT_PHOTOS_PER_USER} photos each per pitch.`);
         if (all.n >= SPOT_PHOTOS_MAX) throw new Error("This pitch has all the photos it can take.");
         // Count the files themselves too, attached or not, so uploads that never get attached can't pile up.
-        const { blobs } = await list({ prefix: userSpotPhotoPrefix(me.id), limit: 1000 });
+        const blobs = await allFiles(userSpotPhotoPrefix(me.id));
         const here = blobs.filter((b) => b.pathname.startsWith(spotPhotoPrefix(spotId, me.id))).length;
         const today = blobs.filter((b) => Date.now() - new Date(b.uploadedAt).getTime() < 24 * 3600_000).length;
         if (here >= SPOT_PHOTOS_PER_USER) throw new Error(`At most ${SPOT_PHOTOS_PER_USER} photos each per pitch.`);
@@ -62,4 +62,17 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json({ error: (error as Error).message }, { status: 400 });
   }
+}
+
+/** Every file under a prefix, page by page. Refuses past 10 000 files rather than count a partial list. */
+async function allFiles(prefix: string) {
+  const files: { pathname: string; uploadedAt: Date }[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix, limit: 1000, cursor });
+    files.push(...page.blobs);
+    cursor = page.hasMore ? page.cursor : undefined;
+    if (files.length >= 10_000) throw new Error("Too many photos uploaded. Ask the owner to tidy up.");
+  } while (cursor);
+  return files;
 }
