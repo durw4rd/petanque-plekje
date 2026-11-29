@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatFor, reviewInput, sessionInput } from "@/lib/validation";
+import { formatFor, reviewInput, sessionInput, spotDescriptionInput, spotInput } from "@/lib/validation";
 import { formatDistance, haversine } from "@/lib/geo";
 
 const SPOT = "3f1c2b8e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
@@ -53,5 +53,41 @@ describe("geo", () => {
     expect(d).toBeLessThan(2100);
     expect(formatDistance(d)).toMatch(/^1,9 km|^2,0 km/);
     expect(formatDistance(340)).toBe("340 m");
+  });
+});
+
+describe("spotInput", () => {
+  const base = { name: "Westerpark speeltuin", lat: 52.386, lng: 4.873, pitchCount: 2, surface: "Gravel", description: "" };
+  it("accepts a pitch in Amsterdam and empties a blank description", () => {
+    const r = spotInput.safeParse(base);
+    expect(r.success).toBe(true);
+    expect(r.data?.description).toBeNull();
+  });
+  it("accepts Weesp, at the edge of the city", () => {
+    expect(spotInput.safeParse({ ...base, lat: 52.307, lng: 5.042 }).success).toBe(true);
+  });
+  it("rejects a pitch outside Amsterdam", () => {
+    const r = spotInput.safeParse({ ...base, lat: 51.92, lng: 4.48 }); // Rotterdam
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toMatch(/outside Amsterdam/);
+  });
+  it("rejects short names and silly pitch counts", () => {
+    expect(spotInput.safeParse({ ...base, name: "ab" }).success).toBe(false);
+    expect(spotInput.safeParse({ ...base, pitchCount: 0 }).success).toBe(false);
+    expect(spotInput.safeParse({ ...base, pitchCount: 21 }).success).toBe(false);
+  });
+  it("only takes known surfaces, and none", () => {
+    expect(spotInput.safeParse({ ...base, surface: "Lava" }).success).toBe(false);
+    expect(spotInput.safeParse({ ...base, surface: null }).data?.surface).toBeNull();
+  });
+});
+
+describe("spotDescriptionInput", () => {
+  it("trims and caps the text", () => {
+    expect(spotDescriptionInput.parse({ spotId: SPOT, description: "  Shady, two benches.  " }).description).toBe("Shady, two benches.");
+    expect(spotDescriptionInput.safeParse({ spotId: SPOT, description: "x".repeat(1001) }).success).toBe(false);
+  });
+  it("lets a description be cleared", () => {
+    expect(spotDescriptionInput.parse({ spotId: SPOT, description: "" }).description).toBeNull();
   });
 });

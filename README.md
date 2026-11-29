@@ -64,6 +64,7 @@ Pushes to `main` deploy to production at https://petanque-plekje.vercel.app; oth
 |---|---|---|
 | `reviews-enabled` | boolean | Kill switch for posting reviews |
 | `session-logging-enabled` | boolean | Partie tab, "Jouer ici" and session writes |
+| `contributions-enabled` | boolean | Kill switch for adding pitches, pitch descriptions and pitch photos |
 | `session-settings` | JSON | `{maxPhotos, maxPhotoMB, defaultVisibility, targetScore}` |
 | `show-clubs` | boolean | Club markers and list section |
 | `default-view` | `map` / `list` | First tab for new visitors |

@@ -13,7 +13,7 @@ import { ChevronLeft } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
 import { getReviews } from "@/lib/data/reviews";
 import { getSpotSessions } from "@/lib/data/sessions";
-import { getSpotBySlug, getSpots, getSpotSlugs, type SpotSummary } from "@/lib/data/spots";
+import { getSpotBySlug, getSpotDetails, getSpots, getSpotSlugs, type SpotSummary } from "@/lib/data/spots";
 import { surfaceLabel } from "@/lib/format";
 import { directionsUrl, haversine } from "@/lib/geo";
 import { getSessionUser } from "@/lib/session";
@@ -48,7 +48,8 @@ export default function SpotPage({ params }: PageProps<"/spots/[slug]">) {
 async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params">) {
   const { slug } = await params;
   const spot = await getSpotBySlug(slug);
-  if (!spot) notFound();
+  // Hidden community pitches disappear; city pitches that left the data stay, so old links and games keep working.
+  if (!spot || (!spot.isActive && spot.source === "community" && spot.publicSessionCount === 0)) notFound();
   const all = await getSpots();
   const neighbours = all
     .filter((s) => s.id !== spot.id)
@@ -75,7 +76,8 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
       <article className="mx-auto max-w-2xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
         <header className="pt-5">
           <p className="text-[11px] font-medium tracking-[0.14em] text-terra uppercase">
-            {spot.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public} · {copy.spot.pitches(spot.pitchCount)}
+            {spot.source === "community" ? copy.spot.community : spot.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public} ·{" "}
+            {copy.spot.pitches(spot.pitchCount)}
           </p>
           <h1 className="mt-1 text-[2.1rem] leading-[1.05] font-semibold text-balance">{spot.name}</h1>
           {place && <p className="mt-1.5 text-ink-2">{place}</p>}
@@ -191,7 +193,9 @@ function InfoPanel({ spot, neighbours }: { spot: SpotSummary; neighbours: { s: S
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-ink-3">{copy.spot.source}</p>
+      <Suspense fallback={<p className="mt-3 h-4 text-xs text-ink-3" />}>
+        <SourceLine spot={spot} />
+      </Suspense>
 
       {neighbours.length > 0 && (
         <section className="mt-8">
@@ -217,6 +221,12 @@ function InfoPanel({ spot, neighbours }: { spot: SpotSummary; neighbours: { s: S
       )}
     </div>
   );
+}
+
+async function SourceLine({ spot }: { spot: SpotSummary }) {
+  if (spot.source !== "community") return <p className="mt-3 text-xs text-ink-3">{copy.spot.source}</p>;
+  const { addedBy } = await getSpotDetails(spot.id);
+  return <p className="mt-3 text-xs text-ink-3">{addedBy ? copy.spot.addedBy(addedBy) : copy.spot.community}</p>;
 }
 
 async function ReviewsPanel({ spot }: { spot: SpotSummary }) {

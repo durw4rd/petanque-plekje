@@ -42,6 +42,14 @@ const FLAGS: FlagDef[] = [
     off: 0,
   },
   {
+    key: "contributions-enabled",
+    name: "Contributions enabled",
+    description: "Kill switch for adding pitches, editing pitch descriptions and uploading pitch photos. Reading keeps working.",
+    variations: bool("On", "Off"),
+    on: 0,
+    off: 0,
+  },
+  {
     key: "session-settings",
     name: "Session settings",
     description: "Logbook config: photo limits, default visibility, target score.",

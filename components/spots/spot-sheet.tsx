@@ -81,7 +81,7 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] font-medium tracking-[0.14em] text-terra uppercase">
-                  {s.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public}
+                  {s.source === "community" ? copy.spot.community : s.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public}
                   {s.pitchCount > 1 && ` · ${copy.spot.pitches(s.pitchCount)}`}
                 </p>
                 <h2 className="mt-1 text-[1.6rem] leading-tight font-semibold text-balance">{s.name}</h2>

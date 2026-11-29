@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { attachPhotos, lookupUsername, saveSession } from "@/app/(main)/partie/actions";
@@ -109,10 +110,12 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
       if (Date.now() - savedAt > 1000 * 60 * 60 * 12) return localStorage.removeItem(DRAFT_KEY);
       if (JSON.stringify(saved) === JSON.stringify(initial)) return;
       const preset = spots.find((s) => s.slug === initialSpotSlug);
-      if (preset && saved.spotId !== preset.id) return; // a different pitch was chosen on purpose
+      // A different pitch was chosen on purpose. A draft without a pitch takes the preset one: that's
+      // the player coming back from adding a missing pitch.
+      if (preset && saved.spotId && saved.spotId !== preset.id) return;
       // One-time restore from localStorage after hydration (the server can't know it).
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDraft(saved);
+      setDraft(preset && !saved.spotId ? { ...saved, spotId: preset.id, step: Math.max(saved.step, 1) } : saved);
       setRestored(true);
     } catch {}
     // Runs once on mount; `initial` is stable for the page's lifetime.
@@ -377,6 +380,12 @@ function StepWhere({ spots, draft, update }: { spots: LogSpot[]; draft: Draft; u
             </li>
           ))}
         </ul>
+        <p className="mt-2 text-sm text-ink-3">
+          {copy.addSpot.notListed}{" "}
+          <Link href="/terrain/nouveau?then=partie" className="font-medium text-terra hover:text-terra-dark">
+            {copy.addSpot.addIt} →
+          </Link>
+        </p>
       </section>
       <label className="block">
         <span className="text-lg font-semibold">{copy.log.when}</span>

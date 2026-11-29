@@ -39,7 +39,10 @@ export default function AboutPage() {
               openstreetmap.org/copyright
             </a>
           </li>
-          <li>Pitch details are refreshed from the city&apos;s data every night.</li>
+          <li>
+            Pitch details are refreshed from the city&apos;s data every night. Community pitches, pitch descriptions and pitch photos come
+            from Plekje players.
+          </li>
         </ul>
         <CrossDivider className="my-10" />
         <section id="lexique" className="scroll-mt-8">

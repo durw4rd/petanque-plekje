@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CrossDivider } from "@/components/brand/gable-line";
 import { Fr } from "@/components/ui/fr";
-import { BikeIcon, ChevronRight, LocateIcon } from "@/components/ui/icons";
+import { BikeIcon, ChevronRight, LocateIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
 import type { Club, SpotSummary } from "@/lib/data/spots";
@@ -137,8 +137,10 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
           <button type="button" onClick={() => setFilters(new Set())} className="mt-3 text-sm font-medium text-terra">
             {copy.list.clear}
           </button>
+          <AddSpotLink className="mt-8" />
         </div>
       ) : (
+        <>
         <ul className="mt-5 flex flex-col gap-2.5">
           {rows.map(({ spot, distance }, i) => {
             const area = spot.stadsdeel ?? "Amsterdam";
@@ -153,6 +155,8 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
             );
           })}
         </ul>
+          <AddSpotLink className="mt-4" />
+        </>
       )}
 
       {clubs.length > 0 && (
@@ -184,6 +188,22 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
         </section>
       )}
     </div>
+  );
+}
+
+/** Dashed card under the list: the way in for pitches the city's data misses. */
+function AddSpotLink({ className }: { className?: string }) {
+  return (
+    <Link
+      href="/terrain/nouveau"
+      className={cn(
+        "flex items-center justify-center gap-2 rounded-2xl border border-dashed border-ink/25 px-4 py-4 text-sm font-medium text-ink-2 hover:border-ink/45 hover:text-ink",
+        className,
+      )}
+    >
+      <PlusIcon className="size-4" />
+      {copy.addSpot.cta}
+    </Link>
   );
 }
 

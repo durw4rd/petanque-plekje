@@ -1,14 +1,18 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { clubs, playSessions, reviews, spots } from "@/db/schema";
+import { clubs, playSessions, reviews, spotPhotos, spots, user } from "@/db/schema";
+import { shortName } from "./sessions";
 
 export type SpotSummary = {
   id: string;
   slug: string;
   name: string;
   kind: "public" | "sportpark";
+  source: "amsterdam" | "community";
+  isActive: boolean;
   lat: number;
   lng: number;
   pitchCount: number;
@@ -22,6 +26,9 @@ export type SpotSummary = {
   reviewCount: number;
   publicSessionCount: number;
   lastPlayedAt: string | null;
+  photoCount: number;
+  /** The newest published photo, for thumbnails. */
+  coverPhotoId: string | null;
 };
 
 export type Club = {
@@ -55,6 +62,16 @@ function summaryQuery() {
     .where(eq(playSessions.visibility, "public"))
     .groupBy(playSessions.spotId)
     .as("ps");
+  const ph = db
+    .select({
+      spotId: spotPhotos.spotId,
+      n: sql<number>`count(*)::int`.as("ph_n"),
+      cover: sql<string>`(array_agg(${spotPhotos.id} order by ${spotPhotos.createdAt} desc))[1]`.as("cover"),
+    })
+    .from(spotPhotos)
+    .where(eq(spotPhotos.status, "published"))
+    .groupBy(spotPhotos.spotId)
+    .as("ph");
 
   return db
     .select({
@@ -62,6 +79,8 @@ function summaryQuery() {
       slug: spots.slug,
       name: spots.name,
       kind: spots.kind,
+      source: spots.source,
+      isActive: spots.isActive,
       lat: spots.lat,
       lng: spots.lng,
       pitchCount: spots.pitchCount,
@@ -75,10 +94,13 @@ function summaryQuery() {
       reviewCount: sql<number>`coalesce(${r.n}, 0)`.mapWith(Number),
       publicSessionCount: sql<number>`coalesce(${ps.n}, 0)`.mapWith(Number),
       lastPlayedAt: ps.last,
+      photoCount: sql<number>`coalesce(${ph.n}, 0)`.mapWith(Number),
+      coverPhotoId: ph.cover,
     })
     .from(spots)
     .leftJoin(r, eq(r.spotId, spots.id))
-    .leftJoin(ps, eq(ps.spotId, spots.id));
+    .leftJoin(ps, eq(ps.spotId, spots.id))
+    .leftJoin(ph, eq(ph.spotId, spots.id));
 }
 
 type Row = Awaited<ReturnType<ReturnType<typeof summaryQuery>["execute"]>>[number];
@@ -87,6 +109,7 @@ const toSummary = (row: Row): SpotSummary => ({
   ...row,
   avgRating: row.avgRating == null ? null : Math.round(Number(row.avgRating) * 10) / 10,
   lastPlayedAt: row.lastPlayedAt ? new Date(row.lastPlayedAt).toISOString() : null,
+  coverPhotoId: row.coverPhotoId ?? null,
 });
 
 /** Every active pitch with its rating and game counts. Shared by the map, the list and the log flow. */
@@ -112,6 +135,80 @@ export async function getSpotSlugs(): Promise<string[]> {
   cacheTag("spots");
   const rows = await db.select({ slug: spots.slug }).from(spots).where(eq(spots.isActive, true));
   return rows.map((r) => r.slug);
+}
+
+/** How a contributor is credited in public: @username, or "First L." before they picked one. */
+export function publicName(name: string, username: string | null): string {
+  return username ? `@${username}` : shortName(name);
+}
+
+export type SpotDetails = {
+  description: string | null;
+  descriptionEditedBy: string | null;
+  descriptionEditedAt: string | null;
+  addedBy: string | null;
+};
+
+/** What players wrote about a pitch, and who added it. Kept out of `SpotSummary`, which every map load sends. */
+export async function getSpotDetails(spotId: string): Promise<SpotDetails> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(`spot-details:${spotId}`);
+  const editor = alias(user, "editor");
+  const adder = alias(user, "adder");
+  const [row] = await db
+    .select({
+      description: spots.description,
+      descriptionUpdatedAt: spots.descriptionUpdatedAt,
+      editorName: editor.name,
+      editorUsername: editor.displayUsername,
+      adderName: adder.name,
+      adderUsername: adder.displayUsername,
+    })
+    .from(spots)
+    .leftJoin(editor, eq(editor.id, spots.descriptionUpdatedBy))
+    .leftJoin(adder, eq(adder.id, spots.addedBy))
+    .where(eq(spots.id, spotId))
+    .limit(1);
+  if (!row) return { description: null, descriptionEditedBy: null, descriptionEditedAt: null, addedBy: null };
+  return {
+    description: row.description,
+    descriptionEditedBy: row.editorName ? publicName(row.editorName, row.editorUsername) : null,
+    descriptionEditedAt: row.descriptionUpdatedAt?.toISOString() ?? null,
+    addedBy: row.adderName ? publicName(row.adderName, row.adderUsername) : null,
+  };
+}
+
+export type SpotPhoto = { id: string; width: number; height: number; userId: string; by: string; createdAt: string };
+
+/** Published photos of a pitch, newest first. */
+export async function getSpotPhotos(spotId: string): Promise<SpotPhoto[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(`spot-photos:${spotId}`);
+  const rows = await db
+    .select({
+      id: spotPhotos.id,
+      width: spotPhotos.width,
+      height: spotPhotos.height,
+      userId: spotPhotos.userId,
+      createdAt: spotPhotos.createdAt,
+      name: user.name,
+      username: user.displayUsername,
+    })
+    .from(spotPhotos)
+    .innerJoin(user, eq(user.id, spotPhotos.userId))
+    .where(and(eq(spotPhotos.spotId, spotId), eq(spotPhotos.status, "published")))
+    .orderBy(desc(spotPhotos.createdAt))
+    .limit(60);
+  return rows.map((r) => ({
+    id: r.id,
+    width: r.width,
+    height: r.height,
+    userId: r.userId,
+    by: publicName(r.name, r.username),
+    createdAt: r.createdAt.toISOString(),
+  }));
 }
 
 export async function getClubs(): Promise<Club[]> {
