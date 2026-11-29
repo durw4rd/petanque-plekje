@@ -109,6 +109,9 @@ function Hint({ term, className }: { term: Term; className?: string }) {
       target.removeEventListener("blur", onBlur);
       window.clearTimeout(hideTimer.current);
       window.clearTimeout(hoverTimer.current);
+      // Next keeps a page you leave in a hidden <Activity> with its state: come back to English.
+      hovering.current = false;
+      setFrench(false);
     };
   }, []);
 

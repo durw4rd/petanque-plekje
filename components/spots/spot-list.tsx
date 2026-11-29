@@ -78,7 +78,7 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-10 md:pb-12">
       <header>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <h1 className="text-[2rem] leading-none font-semibold">
             <Fr term={copy.list.title} />
           </h1>
