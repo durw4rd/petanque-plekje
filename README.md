@@ -31,6 +31,10 @@ pnpm dev
 
 Without an email provider, magic links are printed in the dev server log.
 
+## Deploy
+
+Pushes to `main` deploy to production at https://petanque-plekje.vercel.app; other branches get preview deployments. Environment variables live in Vercel; `vercel env pull .env.local --yes` syncs them locally.
+
 ## Scripts
 
 | Script | What it does |
