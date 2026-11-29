@@ -98,6 +98,8 @@ export function MapExplorer({ spots, clubs, styleKey, playedSpotIds, loggingEnab
           "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]",
           spot && "max-md:pointer-events-none max-md:opacity-0",
         )}
+        // Hidden behind the pitch card on phones: out of the tab order too, not just invisible.
+        inert={Boolean(spot) && !desktop}
       >
         <Link
           href="/terrain/nouveau"

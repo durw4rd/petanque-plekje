@@ -106,9 +106,13 @@ select:not([multiple]):not([size]) {
   display: inline-grid;
   justify-items: start;
   vertical-align: bottom;
+  max-width: 100%;
 }
+/* In text both faces may wrap (a long heading on a narrow screen); on controls they stay on one line. */
 .fr-face {
   grid-area: 1 / 1;
+}
+:is(a, button, [role="tab"], label, summary) .fr-face {
   white-space: nowrap;
 }
 .fr-alt {
