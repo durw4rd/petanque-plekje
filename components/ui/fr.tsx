@@ -51,7 +51,8 @@ function schedule() {
  *   tap when it isn't inside a control. There's no long press, so the phone's own link menu and
  *   text selection work as usual.
  * - Both texts share one grid cell, so the layout doesn't move. Assistive tech reads the English;
- *   the French layer is decoration and hidden from it.
+ *   the French layer is decoration and hidden from it. French-first words add their English
+ *   for screen readers.
  * - With reduced motion it doesn't turn on its own, and the swap is instant.
  * - `lower` starts both words lowercase, for use mid-sentence.
  * - A `frenchFirst` term (the game formats) works the other way round: French shows, English turns up.
@@ -150,6 +151,8 @@ function Hint({ term, className }: { term: Term; className?: string }) {
       <span lang={term.frenchFirst ? "en" : "fr"} className="fr-face fr-alt" aria-hidden>
         {term.frenchFirst ? term.en : term.fr}
       </span>
+      {/* French-first words keep their meaning for screen readers; the animated layer stays hidden. */}
+      {term.frenchFirst && <span className="sr-only" lang="en">{` (${term.en})`}</span>}
     </span>
   );
 }
