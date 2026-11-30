@@ -501,16 +501,17 @@ function StepWho({
     if (found && !name.trim()) setName(found.firstName);
   };
 
+  // The server saves one roster player per name, so a second player with a name already in the game
+  // would merge into the first. Names in the game, lower-cased:
+  const namesIn = new Set(
+    draft.players.map((p) => (p.kind === "new" ? p.displayName : (roster.find((r) => r.id === p.playerId)?.displayName ?? "")).toLowerCase()),
+  );
+
   const confirmNew = () => {
     const displayName = name.trim();
     if (!displayName) return;
-    const same = (n: string) => n.toLowerCase() === displayName.toLowerCase();
-    // The server saves one roster player per name, so a second one with the same name would merge into the first.
-    const taken = draft.players.some((p) =>
-      p.kind === "new" ? same(p.displayName) : same(roster.find((r) => r.id === p.playerId)?.displayName ?? ""),
-    );
-    if (taken) return setNameError(copy.log.alreadyIn(displayName));
-    const existing = roster.find((r) => same(r.displayName));
+    if (namesIn.has(displayName.toLowerCase())) return setNameError(copy.log.alreadyIn(displayName));
+    const existing = roster.find((r) => r.displayName.toLowerCase() === displayName.toLowerCase());
     if (existing && !username) add({ key: existing.id, kind: "existing", playerId: existing.id });
     else
       add({
@@ -526,7 +527,8 @@ function StepWho({
     setAdding(false);
   };
 
-  const available = roster.filter((r) => !selected.has(r.id));
+  // A roster player whose name is already in the game (say, typed again with an @username) can't be picked twice.
+  const available = roster.filter((r) => !selected.has(r.id) && !namesIn.has(r.displayName.toLowerCase()));
 
   return (
     <div className="flex flex-col gap-6">
