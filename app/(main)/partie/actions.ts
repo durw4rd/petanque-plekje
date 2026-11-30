@@ -5,9 +5,10 @@ import { and, count, eq, inArray, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db } from "@/db";
 import { gamePlayers, games, players, playSessions, sessionPhotos, spots, user as userTable } from "@/db/schema";
+import { updateReviewTags, upsertReview } from "@/lib/reviews-write";
 import { getSessionUser } from "@/lib/session";
-import { formatFor, playerKey, sessionInput, type SessionInput } from "@/lib/validation";
-import { sessionLoggingEnabled, sessionSettings } from "@/flags";
+import { playerKey, resolveTeams, sessionInput, type SessionInput } from "@/lib/validation";
+import { reviewsEnabled, sessionLoggingEnabled, sessionSettings } from "@/flags";
 
 export type SaveResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -46,7 +47,10 @@ export async function lookupUsername(username: string) {
   return { id: row.id, username: row.username ?? clean, firstName: row.name.split(/\s+/)[0] ?? row.name };
 }
 
-/** Creates a session, or replaces one the user logged before (`sessionId`). */
+/**
+ * Creates a session, or replaces one the user logged before (`sessionId`). A `review` of the pitch
+ * is saved in the same transaction while reviews are on, and quietly dropped while they're paused.
+ */
 export async function saveSession(raw: SessionInput, sessionId?: string): Promise<SaveResult> {
   const me = await getSessionUser();
   if (!me) return { ok: false, error: "Sign in to log a game." };
@@ -60,6 +64,7 @@ export async function saveSession(raw: SessionInput, sessionId?: string): Promis
   if (!spot) return { ok: false, error: "That pitch doesn't exist." };
 
   const previousTagged = sessionId ? await linkedUsersOf(sessionId) : [];
+  const review = input.review && (await reviewsEnabled()) ? input.review : null;
 
   try {
     const id = await db.transaction(async (tx) => {
@@ -129,32 +134,36 @@ export async function saveSession(raw: SessionInput, sessionId?: string): Promis
       }
 
       for (const [i, g] of input.games.entries()) {
+        const teams = resolveTeams(g, (k) => ids.get(k)!);
+        if (!teams) throw new Error(`Game ${i + 1} has the same player on both teams. Check the names.`);
         const [game] = await tx
           .insert(games)
           .values({
             sessionId: id,
             seq: i + 1,
-            format: formatFor(g.teamA.length, g.teamB.length),
+            format: teams.format,
             scoreA: g.scoreA,
             scoreB: g.scoreB,
             targetScore: g.targetScore,
           })
           .returning({ id: games.id });
-        const rows = [
-          ...g.teamA.map((k) => ({ gameId: game.id, playerId: ids.get(k)!, team: "a" as const })),
-          ...g.teamB.map((k) => ({ gameId: game.id, playerId: ids.get(k)!, team: "b" as const })),
-        ];
-        await tx.insert(gamePlayers).values(rows).onConflictDoNothing();
+        await tx.insert(gamePlayers).values([
+          ...teams.teamA.map((playerId) => ({ gameId: game.id, playerId, team: "a" as const })),
+          ...teams.teamB.map((playerId) => ({ gameId: game.id, playerId, team: "b" as const })),
+        ]);
       }
 
       // Recently used players float to the top of the roster.
       const used = [...new Set(input.players.map((p) => ids.get(playerKey(p))!))];
       await tx.update(players).set({ updatedAt: new Date() }).where(inArray(players.id, used));
+
+      if (review) await upsertReview({ userId: me.id, spotId: input.spotId, ...review }, tx);
       return id;
     });
 
     const tagged = await linkedUsersOf(id);
     await invalidate(id, input.spotId, [me.id, ...tagged, ...previousTagged]);
+    if (review) await updateReviewTags(input.spotId);
     return { ok: true, id };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Couldn't save the game." };

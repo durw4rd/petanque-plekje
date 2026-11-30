@@ -31,7 +31,9 @@ export function SignInCard({ next, google, magicLink }: Props) {
       <h1 className="text-4xl font-semibold">
         <Fr term={copy.auth.welcome} />
       </h1>
-      <p className="mt-2 text-ink-2">{copy.auth.signInHelp}</p>
+      <p className="mt-2 text-ink-2">
+        {copy.auth.signInHelp.before} <Fr term={copy.nav.carnet} lower /> {copy.auth.signInHelp.after}
+      </p>
 
       <div className="mt-8 flex flex-col gap-3">
         {google && (

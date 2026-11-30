@@ -98,7 +98,7 @@ export function AddSpotForm({ spots, styleKey, then }: Props) {
   return (
     <form
       onSubmit={submit}
-      className="mx-auto flex max-w-xl flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8"
+      className="mx-auto flex min-h-full max-w-xl flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] md:px-8 md:pt-8 md:pb-12"
     >
       <header className="flex items-center gap-2">
         <button
@@ -246,7 +246,7 @@ export function AddSpotForm({ spots, styleKey, then }: Props) {
         </p>
       )}
 
-      <div className="safe-bottom fixed inset-x-0 bottom-16 z-20 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur md:static md:mt-8 md:border-0 md:bg-transparent md:p-0">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:mt-8 md:border-0 md:bg-transparent md:p-0">
         <div className="mx-auto max-w-xl">
           <button
             type="submit"

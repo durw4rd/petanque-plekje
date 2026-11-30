@@ -1,6 +1,5 @@
 /**
  * All user-facing strings in one place, so the app can be translated later.
- * The voice: English UI with a French accent and a Dutch shrug.
  *
  * The app speaks English; French is the decoration. Words with a French twin are `Term`s: the
  * English is what people read, and now and then it turns into the French (`components/ui/fr.tsx`).
@@ -32,7 +31,7 @@ export const copy = {
   appName: "Plekje",
   tagline: "pétanque à Amsterdam",
   description:
-    "Every public pétanque pitch in Amsterdam on one map, plus a logbook for your games. Allez, on joue ?",
+    "Every public pétanque pitch in Amsterdam on one map, plus a logbook for your games.",
   letsPlay,
 
   nav: {
@@ -55,7 +54,7 @@ export const copy = {
     title: term("Les terrains", "The pitches"),
     subtitle: (n: number) => `${n} pitches across the city`,
     sortBy: "Sort by",
-    sort: { distance: "Nearest first", rating: "Best rated", name: "Name" },
+    sort: { distance: "Nearest", rating: "Top rated", name: "By area" },
     filters: { gravel: "Gravel", rated: "Rated 4+", multi: "2+ pitches", played: "Played" },
     empty: "No pitch matches these filters.",
     clear: "Clear filters",
@@ -76,7 +75,10 @@ export const copy = {
     linkCopied: "Link copied",
     lastGame: "Last game",
     noGamesYet: "No games logged yet",
+    youPlayedHere: "You've played here",
     noReviews: term("Pas encore d'avis", "No reviews yet"),
+    rateIt: "Rate it",
+    firstToRate: "Be the first to rate it",
     tabs: { info: term("Infos", "Info"), reviews: term("Avis", "Reviews"), games: term("Parties", "Games") },
     sportpark: "Sport park",
     public: "Public pitch",
@@ -151,8 +153,9 @@ export const copy = {
     me: "Moi",
     addName: "+ name",
     addPlayerPlaceholder: "Name",
+    alreadyIn: (name: string) => `${name} is already in this game.`,
     linkUser: "Link to a Plekje player",
-    linkUserHelp: "Type their @username. The game then shows up in their carnet too.",
+    linkUserHelp: "Type their @username. The game then shows up in their logbook too.",
     teamA: term("Équipe A", "Team A"),
     teamB: term("Équipe B", "Team B"),
     unassigned: "Tap a player to put them in a team",
@@ -168,6 +171,12 @@ export const copy = {
     publicHelp: "Shows on the pitch page",
     private: term("Privé", "Private"),
     privateHelp: "Only you and tagged players",
+    rateTitle: "How was the pitch?",
+    rateHelp: (pitch: string) => `Optional. Your rating shows on the ${pitch} page as your review.`,
+    rateYours: (pitch: string) => `Your review of ${pitch}. Change it if it's different now.`,
+    rateComment: "About the pitch",
+    rateSkip: "Don't rate",
+    rateKeep: "Keep my review",
     draftRestored: "We kept your unsaved game.",
     discardDraft: "Start over",
     disabled: "Logging games is paused for the moment.",
@@ -211,7 +220,8 @@ export const copy = {
     signIn: term("Se connecter", "Sign in"),
     signOut: "Sign out",
     welcome: term("Bienvenue", "Welcome"),
-    signInHelp: "Sign in to rate pitches and keep a carnet of your games.",
+    /** Rendered around the logbook term: "Sign in to rate pitches and keep a logbook of your games." */
+    signInHelp: { before: "Sign in to rate pitches and keep a", after: "of your games." },
     google: "Continue with Google",
     email: "Email",
     emailPlaceholder: "you@example.com",
@@ -227,8 +237,9 @@ export const copy = {
     data: "Pitch data: Gemeente Amsterdam (open data, api.data.amsterdam.nl)",
     map: "Map: © OpenStreetMap contributors, OpenFreeMap",
     notOfficial: "Plekje is an independent project and is not affiliated with the Gemeente Amsterdam.",
+    linkLabel: "About Plekje and the glossary",
     lexicon: term("Lexique", "Glossary"),
-    lexiconHelp: "Every French word that turns up in Plekje, and a few you'll hear on the gravel.",
+    lexiconHelp: "French words used in Plekje, and a few you'll hear on the pitch.",
   },
 
   privacy: {

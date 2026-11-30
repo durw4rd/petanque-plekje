@@ -10,7 +10,8 @@ async function LogSlot() {
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex h-dvh flex-col md:flex-row">
+    // A fixed box, not h-dvh: it always matches the viewport, so the tab bar and the content can't drift apart on phones.
+    <div className="fixed inset-0 flex flex-col md:flex-row">
       <TabBar
         logSlot={
           <Suspense fallback={<LogButtonPlaceholder />}>
@@ -18,8 +19,10 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         }
       />
-      <div className="relative min-h-0 flex-1">{children}</div>
-      <GlossTip />
+      <div className="relative min-h-0 flex-1">
+        {children}
+        <GlossTip />
+      </div>
     </div>
   );
 }

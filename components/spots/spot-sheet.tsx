@@ -15,14 +15,16 @@ type Props = {
   spot: SpotSummary | null;
   distance: number | null;
   loggingEnabled: boolean;
+  /** The viewer logged or was tagged in a game here (private ones count too). */
+  played: boolean;
   onClose: () => void;
 };
 
 /**
- * The spot card. Mobile: a bottom sheet above the tab bar that you can drag down to close.
+ * The spot card. Mobile: a bottom sheet resting on the tab bar that you can drag down to close.
  * Desktop: a floating card in the top-left corner of the map.
  */
-export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
+export function SpotSheet({ spot, distance, loggingEnabled, played, onClose }: Props) {
   // Keep the last spot rendered while the sheet slides out (state adjusted during render, not in an effect).
   const [shown, setShown] = useState<SpotSummary | null>(spot);
   if (spot && spot !== shown) setShown(spot);
@@ -59,7 +61,7 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
       aria-hidden={!open}
       inert={!open}
       className={cn(
-        "absolute inset-x-0 bottom-0 z-20 px-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))]",
+        "absolute inset-x-0 bottom-0 z-20 px-2 pb-2",
         "md:inset-x-auto md:top-4 md:bottom-auto md:left-4 md:w-[380px] md:p-0",
         "transition-[transform,opacity] duration-300 ease-[var(--ease-out-soft)]",
         open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[110%] opacity-0 md:translate-y-2",
@@ -139,6 +141,8 @@ export function SpotSheet({ spot, distance, loggingEnabled, onClose }: Props) {
                 <>
                   {copy.spot.lastGame}: <span className="text-ink">{relativeDay(s.lastPlayedAt)}</span>
                 </>
+              ) : played ? (
+                copy.spot.youPlayedHere
               ) : (
                 copy.spot.noGamesYet
               )}

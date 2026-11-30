@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attachPhotosInput, formatFor, reviewInput, sessionInput, spotDescriptionInput, spotInput } from "@/lib/validation";
+import { attachPhotosInput, formatFor, resolveTeams, reviewInput, sessionInput, spotDescriptionInput, spotInput } from "@/lib/validation";
 import { formatDistance, haversine } from "@/lib/geo";
 
 const SPOT = "3f1c2b8e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
@@ -31,11 +31,29 @@ describe("sessionInput", () => {
     const r = sessionInput.safeParse({ ...base, playedAt: new Date(Date.now() + 86_400_000).toISOString() });
     expect(r.success).toBe(false);
   });
+  it("takes an optional review of the pitch", () => {
+    expect(sessionInput.safeParse({ ...base, review: null }).data?.review).toBeNull();
+    expect(sessionInput.safeParse({ ...base, review: { rating: 4, comment: null } }).data?.review).toEqual({ rating: 4, comment: null });
+    expect(sessionInput.safeParse({ ...base, review: { rating: 5, comment: "  Shady  " } }).data?.review?.comment).toBe("Shady");
+    expect(sessionInput.safeParse({ ...base, review: { rating: 0 } }).success).toBe(false);
+  });
   it("names the format from team sizes", () => {
     expect(formatFor(1, 1)).toBe("tete-a-tete");
     expect(formatFor(2, 2)).toBe("doublette");
     expect(formatFor(3, 3)).toBe("triplette");
     expect(formatFor(2, 1)).toBe("libre");
+  });
+  it("resolves teams to roster ids, merging keys that land on one player", () => {
+    // Two new players typed with the same name resolve to the same roster row.
+    const ids: Record<string, string> = { me: "p-me", n1: "p-jan", n2: "p-jan", n3: "p-ans" };
+    const idOf = (k: string) => ids[k];
+    expect(resolveTeams({ teamA: ["me"], teamB: ["n1", "n2"] }, idOf)).toEqual({
+      teamA: ["p-me"],
+      teamB: ["p-jan"],
+      format: "tete-a-tete",
+    });
+    expect(resolveTeams({ teamA: ["me", "n3"], teamB: ["n1", "n2"] }, idOf)?.format).toBe("libre");
+    expect(resolveTeams({ teamA: ["me", "n1"], teamB: ["n2"] }, idOf)).toBeNull();
   });
 });
 

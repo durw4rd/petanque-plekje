@@ -4,15 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { attachPhotos, lookupUsername, saveSession } from "@/app/(main)/partie/actions";
+import { BoulePicker } from "@/components/reviews/boule-picker";
 import { Fr } from "@/components/ui/fr";
 import { CameraIcon, ChevronLeft, CloseIcon, LockIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy, textOf } from "@/lib/copy";
+import type { MyReview } from "@/lib/data/reviews";
 import type { RosterPlayer } from "@/lib/data/sessions";
 import { formatDistance, haversine } from "@/lib/geo";
 import { positionOf, resumeIfGranted, startWatching, useLocation } from "@/lib/location";
 import { preparePhoto, uploadSessionPhoto, type PreparedPhoto } from "@/lib/photos-client";
-import type { PlayerRef, SessionInput } from "@/lib/validation";
+import { REVIEW_MAX, type PlayerRef, type SessionInput } from "@/lib/validation";
 
 export type LogSpot = { id: string; slug: string; name: string; buurt: string | null; lat: number; lng: number };
 
@@ -31,13 +33,21 @@ type Draft = {
   games: DraftGame[];
   comment: string;
   visibility: "public" | "private";
+  /** The pitch review being written; null until the player touches it (drafts from before have none). */
+  review?: DraftReview | null;
 };
+
+type DraftReview = { rating: number; comment: string };
 
 export type LogFlowProps = {
   spots: LogSpot[];
   roster: RosterPlayer[];
   settings: { maxPhotos: number; maxPhotoMB: number; defaultVisibility: "public" | "private"; targetScore: number };
   initialSpotSlug?: string | null;
+  /** The player's own reviews by pitch id, so "How was the pitch?" starts from them. */
+  myReviews: Record<string, MyReview>;
+  /** The `reviews-enabled` flag: without it the rating card stays hidden. */
+  reviewsEnabled: boolean;
   /** When editing an existing session. */
   editing?: {
     sessionId: string;
@@ -66,7 +76,7 @@ function toLocalInput(iso: string) {
 }
 const uid = () => `n_${Math.random().toString(36).slice(2, 10)}`;
 
-export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: LogFlowProps) {
+export function LogFlow({ spots, roster, settings, initialSpotSlug, myReviews, reviewsEnabled, editing }: LogFlowProps) {
   const router = useRouter();
   const self = roster.find((p) => p.isSelf);
   const initial: Draft = useMemo(() => {
@@ -80,6 +90,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
         games: editing.games,
         comment: editing.comment ?? "",
         visibility: editing.visibility,
+        review: null,
       };
     }
     const preset = spots.find((s) => s.slug === initialSpotSlug);
@@ -92,6 +103,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
       games: [{ scoreA: 0, scoreB: 0 }],
       comment: "",
       visibility: settings.defaultVisibility,
+      review: null,
     };
   }, [editing, spots, initialSpotSlug, self, settings.defaultVisibility]);
 
@@ -118,9 +130,14 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
       // back from adding a missing pitch: then the draft returns with the new pitch picked.
       if (preset && saved.spotId && saved.spotId !== preset.id && !backFromAdding) return;
       const takePreset = preset && (backFromAdding || !saved.spotId);
-      // One-time restore from localStorage after hydration (the server can't know it).
+      // One-time restore from localStorage after hydration (the server can't know it). A rating
+      // belongs to one pitch, so switching to the preset pitch starts the rating over.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDraft(takePreset ? { ...saved, spotId: preset.id, step: Math.max(saved.step, 1) } : saved);
+      setDraft(
+        takePreset
+          ? { ...saved, spotId: preset.id, step: Math.max(saved.step, 1), review: saved.spotId === preset.id ? saved.review : null }
+          : saved,
+      );
       setRestored(true);
     } catch {}
     // Runs once on mount; `initial` is stable for the page's lifetime.
@@ -134,7 +151,9 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
     localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, savedAt: Date.now() }));
   }, [draft, editing, initial]);
 
-  const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  // A rating belongs to one pitch: picking another pitch starts the rating over.
+  const update = (patch: Partial<Draft>) =>
+    setDraft((d) => ({ ...d, ...patch, ...(patch.spotId !== undefined && patch.spotId !== d.spotId ? { review: null } : {}) }));
   // Where the back chevron leads from the first step. Not router.back(): after signing in, the
   // previous history entry is the sign-in hand-off, which bounces straight back here, and a
   // page opened in a new tab has no history at all.
@@ -169,7 +188,16 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
           ? { kind: "existing", playerId: p.playerId }
           : { kind: "new", tempId: p.key, displayName: p.displayName, linkUsername: p.linkUsername },
       );
+      // Send the review only when it was changed, so saving a game doesn't touch an untouched review.
+      const existingReview = draft.spotId ? myReviews[draft.spotId] : undefined;
+      const r = draft.review;
+      const reviewChanged =
+        reviewsEnabled &&
+        r != null &&
+        r.rating > 0 &&
+        (r.rating !== existingReview?.rating || r.comment.trim() !== (existingReview?.comment ?? ""));
       const payload: SessionInput = {
+        review: reviewChanged ? { rating: r.rating, comment: r.comment.trim() || null } : null,
         spotId: draft.spotId!,
         playedAt: new Date(draft.playedAt),
         visibility: draft.visibility,
@@ -208,7 +236,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
     });
 
   return (
-    <div className="mx-auto flex min-h-full max-w-xl flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8">
+    <div className="mx-auto flex min-h-full max-w-xl flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] md:px-8 md:pt-8 md:pb-12">
       <header className="flex items-center gap-2">
         <button
           type="button"
@@ -277,6 +305,8 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
             setPhotos={setPhotos}
             maxPhotos={settings.maxPhotos}
             canAddPhotos={!editing}
+            spotName={spots.find((s) => s.id === draft.spotId)?.name ?? null}
+            existingReview={reviewsEnabled && draft.spotId ? (myReviews[draft.spotId] ?? null) : undefined}
           />
         )}
       </div>
@@ -287,7 +317,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
         </p>
       )}
 
-      <div className="safe-bottom fixed inset-x-0 bottom-16 z-20 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur md:static md:mt-8 md:border-0 md:bg-transparent md:p-0">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:mt-8 md:border-0 md:bg-transparent md:p-0">
         <div className="mx-auto flex max-w-xl gap-2">
           {draft.step < 3 ? (
             <button
@@ -445,6 +475,7 @@ function StepWho({
 }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
   const [username, setUsername] = useState("");
   const [linkState, setLinkState] = useState<{ status: "idle" | "checking" | "ok" | "missing"; firstName?: string }>({ status: "idle" });
   const selected = new Set(draft.players.map((p) => p.key));
@@ -470,9 +501,16 @@ function StepWho({
     if (found && !name.trim()) setName(found.firstName);
   };
 
+  // The server saves one roster player per name, so a second player with a name already in the game
+  // would merge into the first. Names in the game, lower-cased:
+  const namesIn = new Set(
+    draft.players.map((p) => (p.kind === "new" ? p.displayName : (roster.find((r) => r.id === p.playerId)?.displayName ?? "")).toLowerCase()),
+  );
+
   const confirmNew = () => {
     const displayName = name.trim();
     if (!displayName) return;
+    if (namesIn.has(displayName.toLowerCase())) return setNameError(copy.log.alreadyIn(displayName));
     const existing = roster.find((r) => r.displayName.toLowerCase() === displayName.toLowerCase());
     if (existing && !username) add({ key: existing.id, kind: "existing", playerId: existing.id });
     else
@@ -489,7 +527,8 @@ function StepWho({
     setAdding(false);
   };
 
-  const available = roster.filter((r) => !selected.has(r.id));
+  // A roster player whose name is already in the game (say, typed again with an @username) can't be picked twice.
+  const available = roster.filter((r) => !selected.has(r.id) && !namesIn.has(r.displayName.toLowerCase()));
 
   return (
     <div className="flex flex-col gap-6">
@@ -526,12 +565,22 @@ function StepWho({
               <input
                 autoFocus
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setNameError(null);
+                }}
                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), confirmNew())}
                 maxLength={40}
+                aria-invalid={nameError ? true : undefined}
+                aria-describedby={nameError ? "new-player-error" : undefined}
                 className="mt-1 h-11 w-full rounded-xl border border-line bg-paper px-3 text-[16px] focus:border-ink/40 focus:outline-none"
               />
             </label>
+            {nameError && (
+              <p id="new-player-error" role="alert" className="mt-1 text-sm text-terra">
+                {nameError}
+              </p>
+            )}
             <label className="mt-3 block">
               <span className="text-sm font-medium">{copy.log.linkUser}</span>
               <span className="mt-1 flex h-11 items-center rounded-xl border border-line bg-paper focus-within:border-ink/40">
@@ -553,7 +602,14 @@ function StepWho({
               <span className="mt-1 block text-xs text-ink-3">{copy.log.linkUserHelp}</span>
             </label>
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-full px-4 text-sm text-ink-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAdding(false);
+                  setNameError(null);
+                }}
+                className="h-10 rounded-full px-4 text-sm text-ink-2"
+              >
                 <Fr term={copy.log.back} />
               </button>
               <button
@@ -717,6 +773,8 @@ function StepNotes({
   setPhotos,
   maxPhotos,
   canAddPhotos,
+  spotName,
+  existingReview,
 }: {
   draft: Draft;
   update: (p: Partial<Draft>) => void;
@@ -724,6 +782,9 @@ function StepNotes({
   setPhotos: (p: PreparedPhoto[]) => void;
   maxPhotos: number;
   canAddPhotos: boolean;
+  spotName: string | null;
+  /** The player's review of this pitch: null when there is none, undefined when reviews are off. */
+  existingReview: MyReview | null | undefined;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -790,6 +851,15 @@ function StepNotes({
         </section>
       )}
 
+      {existingReview !== undefined && spotName && (
+        <RatePitch
+          spotName={spotName}
+          existing={existingReview}
+          review={draft.review ?? null}
+          onChange={(review) => update({ review })}
+        />
+      )}
+
       <fieldset>
         <legend className="text-lg font-semibold">{copy.log.visibility}</legend>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -819,5 +889,48 @@ function StepNotes({
         </div>
       </fieldset>
     </div>
+  );
+}
+
+/** "How was the pitch?": an optional review, saved with the game. Starts from the player's own review. */
+function RatePitch({
+  spotName,
+  existing,
+  review,
+  onChange,
+}: {
+  spotName: string;
+  existing: MyReview | null;
+  review: DraftReview | null;
+  /** null puts the card back as it started: nothing is sent, and an existing review stays as it is. */
+  onChange: (r: DraftReview | null) => void;
+}) {
+  const shown = review ?? { rating: existing?.rating ?? 0, comment: existing?.comment ?? "" };
+  return (
+    <section>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold">{copy.log.rateTitle}</h2>
+        {review && (
+          <button type="button" onClick={() => onChange(null)} className="shrink-0 text-sm font-medium text-ink-2 underline underline-offset-4">
+            {existing ? copy.log.rateKeep : copy.log.rateSkip}
+          </button>
+        )}
+      </div>
+      <p className="mt-0.5 text-xs text-ink-3">{existing ? copy.log.rateYours(spotName) : copy.log.rateHelp(spotName)}</p>
+      <BoulePicker value={shown.rating} onChange={(rating) => onChange({ ...shown, rating })} />
+      {shown.rating > 0 && (
+        <label className="mt-2 block">
+          <span className="sr-only">{copy.log.rateComment}</span>
+          <textarea
+            value={shown.comment}
+            onChange={(e) => onChange({ ...shown, comment: e.target.value })}
+            rows={2}
+            maxLength={REVIEW_MAX}
+            placeholder={copy.reviews.placeholder}
+            className="block w-full resize-none rounded-xl border border-line bg-card px-4 py-3 text-[16px] placeholder:text-ink-3 focus:border-ink/40 focus:outline-none"
+          />
+        </label>
+      )}
+    </section>
   );
 }

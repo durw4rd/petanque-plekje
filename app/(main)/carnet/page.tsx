@@ -72,7 +72,7 @@ function SignedIn({ user, sessions }: { user: SessionUser; sessions: SessionView
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
+    <div className="mx-auto max-w-2xl px-4 pt-6 pb-10 md:px-8 md:pb-12">
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={user.name} image={user.image} size={44} />

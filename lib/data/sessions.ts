@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { players, playSessions } from "@/db/schema";
@@ -123,17 +123,35 @@ export async function getSpotSessions(spotId: string): Promise<SessionView[]> {
   return rows.map((s) => toView(s, { publicView: true }));
 }
 
+/** Sessions logged by the user or tagged with them. */
+async function ownSessionsWhere(userId: string) {
+  const tagged = await taggedSessionIds(userId);
+  return tagged.length ? or(eq(playSessions.createdBy, userId), inArray(playSessions.id, tagged)) : eq(playSessions.createdBy, userId);
+}
+
 /** Everything in a user's carnet: logged by them or tagged with them. Only call with the signed-in user's id. */
 export async function getCarnetSessions(userId: string): Promise<SessionView[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("sessions", `carnet:${userId}`);
-  const tagged = await taggedSessionIds(userId);
-  const where = tagged.length
-    ? or(eq(playSessions.createdBy, userId), inArray(playSessions.id, tagged))
-    : eq(playSessions.createdBy, userId);
-  const rows = await loadSessions(where, 500);
+  const rows = await loadSessions(await ownSessionsWhere(userId), 500);
   return rows.map((s) => toView(s, { publicView: false }));
+}
+
+/**
+ * The user's own games at one spot (logged by them or tagged with them), private ones included,
+ * newest first, and how many of all of them are private. Only call with the signed-in user's id.
+ */
+export async function getOwnSpotSessions(userId: string, spotId: string): Promise<{ sessions: SessionView[]; privateCount: number }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("sessions", `carnet:${userId}`, `sessions:spot:${spotId}`);
+  const where = and(eq(playSessions.spotId, spotId), await ownSessionsWhere(userId));
+  const [rows, [{ n }]] = await Promise.all([
+    loadSessions(where, 30),
+    db.select({ n: count() }).from(playSessions).where(and(where, eq(playSessions.visibility, "private"))),
+  ]);
+  return { sessions: rows.map((s) => toView(s, { publicView: false })), privateCount: n };
 }
 
 export type SessionAccess = { session: SessionView; canEdit: boolean; isTagged: boolean };
