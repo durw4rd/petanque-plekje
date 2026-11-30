@@ -175,6 +175,8 @@ export const copy = {
     rateHelp: (pitch: string) => `Optional. Your rating shows on the ${pitch} page as your review.`,
     rateYours: (pitch: string) => `Your review of ${pitch}. Change it if it's different now.`,
     rateComment: "About the pitch",
+    rateSkip: "Don't rate",
+    rateKeep: "Keep my review",
     draftRestored: "We kept your unsaved game.",
     discardDraft: "Start over",
     disabled: "Logging games is paused for the moment.",

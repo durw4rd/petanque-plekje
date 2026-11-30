@@ -900,12 +900,20 @@ function RatePitch({
   spotName: string;
   existing: MyReview | null;
   review: DraftReview | null;
-  onChange: (r: DraftReview) => void;
+  /** null puts the card back as it started: nothing is sent, and an existing review stays as it is. */
+  onChange: (r: DraftReview | null) => void;
 }) {
   const shown = review ?? { rating: existing?.rating ?? 0, comment: existing?.comment ?? "" };
   return (
     <section>
-      <h2 className="text-lg font-semibold">{copy.log.rateTitle}</h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold">{copy.log.rateTitle}</h2>
+        {review && (
+          <button type="button" onClick={() => onChange(null)} className="shrink-0 text-sm font-medium text-ink-2 underline underline-offset-4">
+            {existing ? copy.log.rateKeep : copy.log.rateSkip}
+          </button>
+        )}
+      </div>
       <p className="mt-0.5 text-xs text-ink-3">{existing ? copy.log.rateYours(spotName) : copy.log.rateHelp(spotName)}</p>
       <BoulePicker value={shown.rating} onChange={(rating) => onChange({ ...shown, rating })} />
       {shown.rating > 0 && (
