@@ -112,7 +112,8 @@ export function SpotTabs({ tabs }: { tabs: Tab[] }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (tabs.some((t) => t.id === fromHash)) setActive(fromHash);
     const onHash = () => {
-      const id = window.location.hash.slice(1);
+      // No hash (browser Back from #avis) means the first tab again.
+      const id = window.location.hash.slice(1) || tabs[0].id;
       if (!tabs.some((t) => t.id === id)) return;
       setActive(id);
       bar.current?.scrollIntoView({ behavior: "smooth", block: "start" });
