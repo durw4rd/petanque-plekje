@@ -4,16 +4,19 @@ import { insideMapBounds } from "./geo";
 export const REVIEW_MAX = 1000;
 export const COMMENT_MAX = 1500;
 
-export const reviewInput = z.object({
-  spotId: z.uuid(),
+/** A rating and an optional comment, without the pitch: reviews and the log flow both use it. */
+export const reviewBody = z.object({
   rating: z.coerce.number().int().min(1).max(5),
   comment: z
     .string()
     .trim()
     .max(REVIEW_MAX, `Keep it under ${REVIEW_MAX} characters.`)
     .optional()
+    .nullable()
     .transform((v) => (v ? v : null)),
 });
+
+export const reviewInput = reviewBody.extend({ spotId: z.uuid() });
 export type ReviewInput = z.infer<typeof reviewInput>;
 
 export const usernameInput = z
@@ -73,6 +76,8 @@ export const sessionInput = z
       .transform((v) => (v ? v : null)),
     players: z.array(playerRef).min(2, "A game needs at least two players.").max(12),
     games: z.array(gameInput).min(1, "Add a score.").max(20),
+    /** Optional review of the pitch, saved with the game. */
+    review: reviewBody.optional().nullable(),
   })
   .superRefine((s, ctx) => {
     const keys = new Set(s.players.map(playerKey));
@@ -87,6 +92,18 @@ export type SessionInput = z.infer<typeof sessionInput>;
 export function formatFor(teamA: number, teamB: number): "tete-a-tete" | "doublette" | "triplette" | "libre" {
   if (teamA !== teamB) return "libre";
   return teamA === 1 ? "tete-a-tete" : teamA === 2 ? "doublette" : teamA === 3 ? "triplette" : "libre";
+}
+
+/**
+ * Turns a game's player keys into roster ids. Two keys can land on one roster player (the same new
+ * name typed twice, or a new name matching someone already picked), so each team is deduped and a
+ * player who ends up on both teams is refused (null). The format follows the deduped teams.
+ */
+export function resolveTeams(game: Pick<GameInput, "teamA" | "teamB">, idOf: (key: string) => string) {
+  const teamA = [...new Set(game.teamA.map(idOf))];
+  const teamB = [...new Set(game.teamB.map(idOf))];
+  if (teamA.some((id) => teamB.includes(id))) return null;
+  return { teamA, teamB, format: formatFor(teamA.length, teamB.length) };
 }
 
 /* ------------------------------------------------------------------ */

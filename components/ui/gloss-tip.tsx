@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useSyncExternalStore } from "react";
 import { Fr } from "@/components/ui/fr";
 import { CloseIcon } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
@@ -21,11 +22,27 @@ const seen = () => {
   }
 };
 
-/** Tells first-time visitors once that dotted words are French and how to see the English. */
+/** Forms with a sticky Save bar at the bottom (log or edit a game, add a pitch): the tip would cover it. */
+const FORM_PAGE = /^\/(partie\/|terrain\/nouveau|sessions\/[^/]+\/modifier)/;
+
+/**
+ * Tells first-time visitors once that dotted words are French and how to see the English.
+ * Reading the path needs a Suspense boundary under Cache Components; the tip renders nothing on the server anyway.
+ */
 export function GlossTip() {
+  return (
+    <Suspense fallback={null}>
+      <Tip />
+    </Suspense>
+  );
+}
+
+function Tip() {
+  const pathname = usePathname();
   // The server can't know whether the tip was dismissed, so it renders nothing until hydration.
   const hidden = useSyncExternalStore(subscribe, seen, () => true);
-  if (hidden) return null;
+  // On a form it waits for the next page instead of being dismissed.
+  if (hidden || FORM_PAGE.test(pathname)) return null;
 
   const dismiss = () => {
     try {
@@ -37,7 +54,7 @@ export function GlossTip() {
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex items-start gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-paper shadow-float md:inset-x-auto md:bottom-5 md:left-24 md:max-w-sm"
+      className="absolute inset-x-3 bottom-3 z-40 flex items-start gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-paper shadow-float md:inset-x-auto md:bottom-5 md:left-4 md:max-w-sm"
     >
       <p className="flex-1 leading-snug">
         <Fr term={copy.gloss.hello} />{" "}

@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LogFlow } from "@/components/sessions/log-flow";
 import { copy } from "@/lib/copy";
+import { getUserReviews } from "@/lib/data/reviews";
 import { getRoster } from "@/lib/data/sessions";
 import { getSpots } from "@/lib/data/spots";
 import { getSessionUser } from "@/lib/session";
-import { sessionLoggingEnabled, sessionSettings } from "@/flags";
+import { reviewsEnabled, sessionLoggingEnabled, sessionSettings } from "@/flags";
 
 export const metadata: Metadata = { title: copy.log.title.en, robots: { index: false } };
 
@@ -27,11 +28,13 @@ async function NewSession({ searchParams }: Pick<PageProps<"/partie/nouvelle">, 
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/partie/nouvelle${spotSlug ? `?spot=${spotSlug}` : ""}`)}`);
   if (!user.username) redirect(`/bienvenue?next=${encodeURIComponent(`/partie/nouvelle${spotSlug ? `?spot=${spotSlug}` : ""}`)}`);
 
-  const [enabled, settings, spots, roster] = await Promise.all([
+  const [enabled, settings, spots, roster, myReviews, reviewsOn] = await Promise.all([
     sessionLoggingEnabled(),
     sessionSettings(),
     getSpots(),
     getRoster(user.id),
+    getUserReviews(user.id),
+    reviewsEnabled(),
   ]);
   if (!enabled) {
     return <p className="mx-auto mt-16 max-w-sm px-6 text-center font-display text-lg text-ink-2 italic">{copy.log.disabled}</p>;
@@ -42,6 +45,8 @@ async function NewSession({ searchParams }: Pick<PageProps<"/partie/nouvelle">, 
       roster={roster}
       settings={settings}
       initialSpotSlug={spotSlug}
+      myReviews={myReviews}
+      reviewsEnabled={reviewsOn}
     />
   );
 }

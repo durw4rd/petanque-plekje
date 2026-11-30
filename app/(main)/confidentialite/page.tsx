@@ -26,7 +26,7 @@ export default function PrivacyPage() {
         </h1>
         <p className="mt-2 text-sm text-ink-3">Privacy policy · last updated {copy.privacy.updated}</p>
         <p className="mt-4 text-lg leading-relaxed text-ink-2">
-          Plekje is a personal, non-commercial project. It keeps only what it needs to run your account and your carnet, and never sells or
+          Plekje is a personal, non-commercial project. It keeps only what it needs to run your account and your logbook, and never sells or
           shares your data for advertising. Questions, or a request to see or delete your data: {mail}.
         </p>
 

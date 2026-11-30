@@ -6,6 +6,7 @@ import { updateTag } from "next/cache";
 import { db } from "@/db";
 import { reviews, spotEdits, spotPhotos, spots } from "@/db/schema";
 import type { UploadedPhoto } from "@/app/(main)/partie/actions";
+import { updateReviewTags, upsertReview } from "@/lib/reviews-write";
 import { getSessionUser } from "@/lib/session";
 import { z } from "zod";
 import {
@@ -20,12 +21,6 @@ import { contributionsEnabled, reviewsEnabled } from "@/flags";
 
 export type ActionState = { ok: boolean; error?: string; fieldErrors?: Record<string, string[]> } | null;
 
-async function tagsFor(spotId: string) {
-  const [spot] = await db.select({ slug: spots.slug }).from(spots).where(eq(spots.id, spotId));
-  updateTag("reviews");
-  updateTag(`reviews:${spotId}`);
-  if (spot) updateTag(`spot:${spot.slug}`);
-}
 
 /** Creates or updates the signed-in user's review of a spot (one per person per spot). */
 export async function saveReview(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -42,14 +37,8 @@ export async function saveReview(_prev: ActionState, formData: FormData): Promis
     return { ok: false, error: "Check the form.", fieldErrors: parsed.error.flatten().fieldErrors };
   }
   const { spotId, rating, comment } = parsed.data;
-  await db
-    .insert(reviews)
-    .values({ spotId, userId: user.id, rating, comment })
-    .onConflictDoUpdate({
-      target: [reviews.spotId, reviews.userId],
-      set: { rating, comment, status: "published", updatedAt: new Date() },
-    });
-  await tagsFor(spotId);
+  await upsertReview({ userId: user.id, spotId, rating, comment });
+  await updateReviewTags(spotId);
   return { ok: true };
 }
 
@@ -57,7 +46,7 @@ export async function deleteReview(spotId: string): Promise<ActionState> {
   const user = await getSessionUser();
   if (!user) return { ok: false, error: "Sign in first." };
   await db.delete(reviews).where(and(eq(reviews.spotId, spotId), eq(reviews.userId, user.id)));
-  await tagsFor(spotId);
+  await updateReviewTags(spotId);
   return { ok: true };
 }
 

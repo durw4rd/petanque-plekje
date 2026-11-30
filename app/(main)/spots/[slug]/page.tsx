@@ -9,12 +9,12 @@ import { SessionCard } from "@/components/sessions/session-card";
 import { RatingBoules } from "@/components/spots/rating-boules";
 import { SpotDescription } from "@/components/spots/spot-description";
 import { SpotPhotos } from "@/components/spots/spot-photos";
-import { DistanceChip, ShareButton, SpotMiniMap, SpotTabs } from "@/components/spots/spot-client-bits";
+import { DistanceChip, ShareButton, SpotMiniMap, SpotTabs, TabCount } from "@/components/spots/spot-client-bits";
 import { Fr } from "@/components/ui/fr";
 import { ChevronLeft } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
 import { getReviews } from "@/lib/data/reviews";
-import { getSpotSessions } from "@/lib/data/sessions";
+import { getCarnetSessions, getSpotSessions, type SessionView } from "@/lib/data/sessions";
 import {
   getSpotBySlug,
   getSpotDetails,
@@ -89,27 +89,41 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
         </Link>
       </div>
 
-      <article className="mx-auto max-w-2xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
+      <article className="mx-auto max-w-2xl px-4 pb-10 md:px-8 md:pb-12">
         <header className="pt-5">
           <p className="text-[11px] font-medium tracking-[0.14em] text-terra uppercase">
             {spot.source === "community" ? copy.spot.community : spot.kind === "sportpark" ? copy.spot.sportpark : copy.spot.public} ·{" "}
             {copy.spot.pitches(spot.pitchCount)}
           </p>
-          <h1 className="mt-1 text-[2.1rem] leading-[1.05] font-semibold text-balance">{spot.name}</h1>
-          {place && <p className="mt-1.5 text-ink-2">{place}</p>}
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-[2.1rem] leading-[1.05] font-semibold text-balance">{spot.name}</h1>
+              {place && <p className="mt-1.5 text-ink-2">{place}</p>}
+            </div>
+            <ShareButton title={`${spot.name} · Plekje`} />
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="flex items-center gap-2 text-sm">
               <RatingBoules value={spot.avgRating} size="md" />
-              <span className="text-ink-3">
-                {spot.avgRating != null ? `${String(spot.avgRating).replace(".", ",")} · ` : ""}
-                <Fr term={spot.reviewCount ? copy.reviews.count(spot.reviewCount) : copy.spot.noReviews} />
-              </span>
+              {spot.reviewCount ? (
+                <span className="text-ink-3">
+                  {spot.avgRating != null ? `${String(spot.avgRating).replace(".", ",")} · ` : ""}
+                  <Fr term={copy.reviews.count(spot.reviewCount)} /> ·{" "}
+                  <a href="#avis" className="font-medium text-terra hover:text-terra-dark">
+                    {copy.spot.rateIt}
+                  </a>
+                </span>
+              ) : (
+                <a href="#avis" className="font-medium text-terra hover:text-terra-dark">
+                  {copy.spot.firstToRate}
+                </a>
+              )}
             </span>
             <DistanceChip to={spot} />
           </div>
         </header>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-2">
           <Suspense fallback={<span className="h-12 rounded-full bg-paper-2" />}>
             <PlayHere slug={spot.slug} />
           </Suspense>
@@ -117,11 +131,11 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
             href={directionsUrl(spot)}
             target="_blank"
             rel="noopener"
-            className="flex h-12 items-center justify-center rounded-full border border-ink/15 font-medium hover:border-ink/30"
+            // Fills the row on its own when "Play here" is off (logging paused).
+            className="flex h-12 items-center justify-center rounded-full border border-ink/15 font-medium only:col-span-2 hover:border-ink/30"
           >
             <Fr term={copy.spot.directions} />
           </a>
-          <ShareButton title={`${spot.name} · Plekje`} className="col-span-2 sm:col-span-1" />
         </div>
 
         <div className="mt-7">
@@ -141,7 +155,11 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
               {
                 id: "parties",
                 label: copy.spot.tabs.games,
-                count: spot.publicSessionCount,
+                count: (
+                  <Suspense fallback={<TabCount n={spot.publicSessionCount} />}>
+                    <GamesCount spot={spot} />
+                  </Suspense>
+                ),
                 content: (
                   <Suspense fallback={<PanelSkeleton />}>
                     <GamesPanel spot={spot} />
@@ -311,8 +329,27 @@ async function ReviewsPanel({ spot }: { spot: SpotSummary }) {
   );
 }
 
+/**
+ * The pitch's public games plus the viewer's own games here (logged by them or tagged with them),
+ * private ones included: the same games their carnet shows, so "Played" on the list always has
+ * games behind it. Private games stay visible only to the people `getSessionForViewer` lets in.
+ */
+async function viewerGames(spotId: string): Promise<{ sessions: SessionView[]; ownPrivate: number; viewerId?: string }> {
+  const user = await getSessionUser();
+  const [publicGames, carnet] = await Promise.all([getSpotSessions(spotId), user ? getCarnetSessions(user.id) : []]);
+  const own = carnet.filter((s) => s.spot.id === spotId);
+  const ownIds = new Set(own.map((s) => s.id));
+  const sessions = [...own, ...publicGames.filter((s) => !ownIds.has(s.id))].sort((a, b) => b.playedAt.localeCompare(a.playedAt));
+  return { sessions, ownPrivate: own.filter((s) => s.visibility === "private").length, viewerId: user?.id };
+}
+
+async function GamesCount({ spot }: { spot: SpotSummary }) {
+  const { ownPrivate } = await viewerGames(spot.id);
+  return <TabCount n={spot.publicSessionCount + ownPrivate} />;
+}
+
 async function GamesPanel({ spot }: { spot: SpotSummary }) {
-  const [sessions, user] = await Promise.all([getSpotSessions(spot.id), getSessionUser()]);
+  const { sessions, viewerId } = await viewerGames(spot.id);
   if (sessions.length === 0) {
     return (
       <div className="py-6 text-center">
@@ -327,7 +364,7 @@ async function GamesPanel({ spot }: { spot: SpotSummary }) {
     <ul className="flex flex-col gap-2.5">
       {sessions.map((s) => (
         <li key={s.id}>
-          <SessionCard session={s} viewerId={user?.id} showSpot={false} />
+          <SessionCard session={s} viewerId={viewerId} showSpot={false} />
         </li>
       ))}
     </ul>

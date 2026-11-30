@@ -46,7 +46,8 @@ function TabLink({ tab, active, vertical }: { tab: Tab; active: boolean; vertica
 }
 
 /**
- * Mobile: a bottom bar with the terracotta "+ Partie" button in the middle.
+ * Mobile: a bottom bar with the terracotta "+ Partie" button in the middle. It sits in the layout's
+ * flow (not fixed), so the content area ends where the bar starts and nothing has to guess its height.
  * Desktop: a slim left rail.
  * `logSlot` is the Partie button, rendered by the server so the `session-logging-enabled` flag can hide it.
  */
@@ -72,7 +73,7 @@ function Bars({ segment, logSlot }: { segment: string | null | undefined; logSlo
     <>
       <nav
         aria-label="Main"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-paper/92 backdrop-blur-md md:hidden"
+        className="safe-bottom relative z-30 order-last shrink-0 border-t border-line/80 bg-paper md:hidden"
       >
         <div className="mx-auto grid h-16 max-w-md grid-cols-4 items-center px-2">
           <TabLink tab={map} active={pathname !== undefined && map.match(pathname)} />

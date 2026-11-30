@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SpotMap } from "@/components/map/spot-map";
 import type { MapStyleKey } from "@/components/map/map-style";
 import { Fr } from "@/components/ui/fr";
@@ -29,6 +29,7 @@ export function DistanceChip({ to }: { to: LatLng }) {
   );
 }
 
+/** A round share icon; on browsers without the share sheet it copies the link and says so. */
 export function ShareButton({ title, className }: { title: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
@@ -44,14 +45,26 @@ export function ShareButton({ title, className }: { title: string; className?: s
     setTimeout(() => setCopied(false), 1800);
   };
   return (
-    <button
-      type="button"
-      onClick={share}
-      className={cn("flex h-12 items-center justify-center gap-2 rounded-full border border-ink/15 px-4 font-medium hover:border-ink/30", className)}
-    >
-      <ShareIcon className="size-5" />
-      {copied ? copy.spot.linkCopied : <Fr term={copy.spot.share} />}
-    </button>
+    <span className={cn("relative shrink-0", className)}>
+      <button
+        type="button"
+        onClick={share}
+        aria-label={copy.spot.share.en}
+        title={copy.spot.share.en}
+        className="flex size-11 items-center justify-center rounded-full border border-ink/15 text-ink-2 transition-colors hover:border-ink/30 hover:text-ink"
+      >
+        <ShareIcon className="size-5" />
+      </button>
+      <span
+        role="status"
+        className={cn(
+          "pointer-events-none absolute top-full right-0 mt-2 rounded-full bg-ink px-3 py-1 text-xs whitespace-nowrap text-paper transition-opacity",
+          copied ? "opacity-100" : "opacity-0",
+        )}
+      >
+        {copied ? copy.spot.linkCopied : ""}
+      </span>
+    </span>
   );
 }
 
@@ -80,16 +93,32 @@ export function SpotMiniMap({
   );
 }
 
-type Tab = { id: string; label: Term | string; count?: number; content: ReactNode };
+/** `count` is a number, or a node that renders one (`<TabCount />`) when it depends on the viewer. */
+type Tab = { id: string; label: Term | string; count?: number | ReactNode; content: ReactNode };
+
+/** The small number beside a tab label; nothing for zero. */
+export function TabCount({ n }: { n: number }) {
+  return n ? <span className="ml-1.5 text-xs text-ink-3">{n}</span> : null;
+}
 
 /** Infos / Avis / Parties. The hash (#avis, #parties) deep-links a tab. */
 export function SpotTabs({ tabs }: { tabs: Tab[] }) {
   const [active, setActive] = useState(tabs[0].id);
+  const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // One-time read of the URL hash after hydration (#avis, #parties).
+    // Read the URL hash after hydration (#avis, #parties), and again when a link on the page
+    // changes it ("Rate it" in the header), scrolling the tabs into view.
     const fromHash = window.location.hash.slice(1);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (tabs.some((t) => t.id === fromHash)) setActive(fromHash);
+    const onHash = () => {
+      const id = window.location.hash.slice(1);
+      if (!tabs.some((t) => t.id === id)) return;
+      setActive(id);
+      bar.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, [tabs]);
   const pick = (id: string) => {
     setActive(id);
@@ -97,7 +126,7 @@ export function SpotTabs({ tabs }: { tabs: Tab[] }) {
   };
   return (
     <div>
-      <div role="tablist" aria-label="Spot sections" className="sticky top-0 z-10 -mx-4 flex gap-1 border-b border-line bg-paper/95 px-4 backdrop-blur md:-mx-8 md:px-8">
+      <div ref={bar} role="tablist" aria-label="Spot sections" className="sticky top-0 z-10 -mx-4 flex gap-1 border-b border-line bg-paper/95 px-4 backdrop-blur md:-mx-8 md:px-8">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -112,7 +141,7 @@ export function SpotTabs({ tabs }: { tabs: Tab[] }) {
             )}
           >
             <Fr term={t.label} />
-            {t.count ? <span className="ml-1.5 text-xs text-ink-3">{t.count}</span> : null}
+            {typeof t.count === "number" ? <TabCount n={t.count} /> : t.count}
             <span className={cn("absolute inset-x-3 -bottom-px h-0.5 rounded-full", active === t.id ? "bg-terra" : "bg-transparent")} />
           </button>
         ))}

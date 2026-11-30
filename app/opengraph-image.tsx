@@ -8,6 +8,6 @@ export default function Image() {
   return brandCard({
     eyebrow: "Carte · Liste · Carnet",
     title: "Every pétanque pitch in Amsterdam",
-    subtitle: "On one map, with a carnet to log your games.",
+    subtitle: "On one map, with a logbook for your games.",
   });
 }

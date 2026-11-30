@@ -76,7 +76,7 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
   const groupByArea = sort === "name" || (sort === "distance" && !position);
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-10 md:pb-12">
+    <div className="mx-auto max-w-2xl px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-10 md:px-8 md:pt-10 md:pb-12">
       <header>
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <h1 className="text-[2rem] leading-none font-semibold">
@@ -111,22 +111,29 @@ export function SpotList({ spots, clubs, playedSpotIds, signedIn }: Props) {
         </button>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        {(["gravel", "rated", "multi", ...(signedIn ? (["played"] as const) : [])] as Filter[]).map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => toggle(f)}
-            aria-pressed={filters.has(f)}
-            className={cn(
-              "h-9 rounded-full border px-3.5 text-sm transition-colors",
-              filters.has(f) ? "border-ink bg-ink text-paper" : "border-line bg-card text-ink-2 hover:border-ink/30",
-            )}
-          >
-            {copy.list.filters[f]}
-          </button>
-        ))}
-        <label className="ml-auto flex items-center gap-2 text-sm text-ink-3">
+      {/* One row on any phone: the chips scroll sideways under a fade, the sort stays pinned on the right. */}
+      <div className="mt-5 flex items-center gap-2">
+        <div
+          className="-ml-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pr-6 pl-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)] md:-ml-8 md:pl-8 [&::-webkit-scrollbar]:hidden"
+          role="group"
+          aria-label="Filters"
+        >
+          {(["gravel", "rated", "multi", ...(signedIn ? (["played"] as const) : [])] as Filter[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => toggle(f)}
+              aria-pressed={filters.has(f)}
+              className={cn(
+                "h-9 shrink-0 rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors",
+                filters.has(f) ? "border-ink bg-ink text-paper" : "border-line bg-card text-ink-2 hover:border-ink/30",
+              )}
+            >
+              {copy.list.filters[f]}
+            </button>
+          ))}
+        </div>
+        <label className="flex shrink-0 items-center gap-2 text-sm text-ink-3">
           <span className="sr-only md:not-sr-only">{copy.list.sortBy}</span>
           <select
             value={sort}

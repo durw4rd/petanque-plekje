@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { copy, isTerm, term, textOf, type Term } from "@/lib/copy";
-import { lexicon } from "@/lib/lexicon";
+import { lexicon, lexiconGroups } from "@/lib/lexicon";
 
 function allTerms(value: unknown, out: Term[] = []): Term[] {
   if (isTerm(value)) out.push(value);
@@ -79,5 +79,30 @@ describe("lexicon", () => {
     const i = (fr: string) => frs.indexOf(fr);
     expect(i("Les avis")).toBeLessThan(i("Bienvenue"));
     expect(i("Égalité")).toBeLessThan(i("Fanny !"));
+  });
+});
+
+describe("lexicon groups", () => {
+  const groups = lexiconGroups();
+
+  it("puts every word in exactly one group", () => {
+    const grouped = groups.flatMap((g) => g.terms.map((t) => t.fr));
+    expect(new Set(grouped).size).toBe(grouped.length);
+    expect([...grouped].sort()).toEqual(lexicon().map((t) => t.fr).sort());
+  });
+
+  it("has no empty group", () => {
+    for (const g of groups) expect(g.terms.length, g.title).toBeGreaterThan(0);
+  });
+
+  it("files words where you'd look for them", () => {
+    const groupOf = (fr: string) => groups.find((g) => g.terms.some((t) => t.fr === fr))?.title;
+    expect(groupOf("Cochonnet")).toBe("On the pitch");
+    expect(groupOf("Fanny !")).toBe("On the pitch");
+    expect(groupOf("Doublette")).toBe("Teams & scores");
+    expect(groupOf("Gagné")).toBe("Teams & scores");
+    expect(groupOf("Suivant")).toBe("Logging a game");
+    expect(groupOf("Carte")).toBe("Around the app");
+    expect(groupOf("Bonjour !")).toBe("Small talk");
   });
 });

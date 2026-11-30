@@ -44,6 +44,20 @@ export async function getReviews(spotId: string): Promise<Review[]> {
   }));
 }
 
+export type MyReview = { rating: number; comment: string | null };
+
+/** The signed-in user's own published reviews, by pitch id, so the log flow can start from them. */
+export async function getUserReviews(userId: string): Promise<Record<string, MyReview>> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("reviews");
+  const rows = await db
+    .select({ spotId: reviews.spotId, rating: reviews.rating, comment: reviews.comment })
+    .from(reviews)
+    .where(and(eq(reviews.userId, userId), eq(reviews.status, "published")));
+  return Object.fromEntries(rows.map((r) => [r.spotId, { rating: r.rating, comment: r.comment }]));
+}
+
 /** Public pages show first names only. */
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || name;

@@ -76,6 +76,14 @@ export const BikeIcon = (p: P) => (
   </svg>
 );
 
+export const InfoIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5.5" />
+    <circle cx="12" cy="7.8" r="0.4" fill="currentColor" />
+  </svg>
+);
+
 export const ShareIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 3.5v11M8 7.5l4-4 4 4M5 12.5v6a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-6" />

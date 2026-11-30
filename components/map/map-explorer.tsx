@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
 import { SpotSheet } from "@/components/spots/spot-sheet";
-import { LocateIcon, PlusIcon } from "@/components/ui/icons";
+import { InfoIcon, LocateIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
 import type { Club, SpotSummary } from "@/lib/data/spots";
@@ -22,6 +22,10 @@ type Props = {
   loggingEnabled: boolean;
 };
 
+/** Both map buttons share one shape. */
+const PILL =
+  "flex h-11 items-center gap-2 rounded-full border border-line bg-card pr-4 pl-3 text-sm font-medium shadow-float transition-colors hover:bg-paper";
+
 const DESKTOP = "(min-width: 768px)";
 function subscribeDesktop(cb: () => void) {
   const mq = window.matchMedia(DESKTOP);
@@ -36,8 +40,8 @@ export function MapExplorer({ spots, clubs, styleKey, playedSpotIds, loggingEnab
   const position = positionOf(location);
   const mapRef = useRef<SpotMapHandle>(null);
   const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => false);
-  // Room the bottom sheet takes on phones, so a selected pitch is centred above it.
-  const inset = desktop ? 40 : 360;
+  // Room the bottom sheet takes on phones (the map already ends at the tab bar), so a selected pitch is centred above it.
+  const inset = desktop ? 40 : 300;
 
   useEffect(() => {
     resumeIfGranted();
@@ -87,15 +91,20 @@ export function MapExplorer({ spots, clubs, styleKey, playedSpotIds, loggingEnab
       <header className="safe-top pointer-events-none absolute inset-x-0 top-0 z-10 md:hidden">
         <div className="pointer-events-auto relative mx-3 mt-3 flex items-center justify-between overflow-hidden rounded-2xl border border-line/70 bg-paper/90 py-2.5 pr-3 pl-3 shadow-float backdrop-blur-md">
           <Wordmark size="sm" tagline />
-          <span className="text-right text-xs leading-tight text-ink-3">{copy.list.subtitle(spots.length)}</span>
+          <Link
+            href="/a-propos"
+            aria-label={copy.about.linkLabel}
+            className="-my-1 flex size-9 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-paper-2 hover:text-ink"
+          >
+            <InfoIcon className="size-5" />
+          </Link>
           <span className="tricolore absolute inset-x-0 bottom-0" aria-hidden />
         </div>
       </header>
 
       <div
         className={cn(
-          "absolute right-3 z-10 flex flex-col items-end gap-2 transition-[bottom] duration-300 md:right-5 md:bottom-6",
-          "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]",
+          "absolute right-3 bottom-4 z-10 flex flex-col items-end gap-2 md:right-5 md:bottom-6",
           spot && "max-md:pointer-events-none max-md:opacity-0",
         )}
         // Hidden behind the pitch card on phones: out of the tab order too, not just invisible.
@@ -103,9 +112,9 @@ export function MapExplorer({ spots, clubs, styleKey, playedSpotIds, loggingEnab
       >
         <Link
           href="/terrain/nouveau"
-          className="flex h-10 items-center gap-1.5 rounded-full border border-line bg-card pr-3.5 pl-2.5 text-sm font-medium text-ink-2 shadow-float transition-colors hover:bg-paper hover:text-ink"
+          className={PILL}
         >
-          <PlusIcon className="size-4 text-terra" />
+          <PlusIcon className="size-5 text-terra" />
           {copy.addSpot.short}
         </Link>
         {location.status === "denied" && (
@@ -114,10 +123,7 @@ export function MapExplorer({ spots, clubs, styleKey, playedSpotIds, loggingEnab
         <button
           type="button"
           onClick={onLocate}
-          className={cn(
-            "flex h-12 items-center gap-2 rounded-full border border-line bg-card pr-4 pl-3 text-sm font-medium shadow-float transition-colors hover:bg-paper",
-            position && "text-terra",
-          )}
+          className={cn(PILL, position && "text-terra")}
           aria-label={copy.map.nearMe}
         >
           <LocateIcon className={cn("size-5", location.status === "locating" && "animate-pulse")} />
@@ -125,7 +131,13 @@ export function MapExplorer({ spots, clubs, styleKey, playedSpotIds, loggingEnab
         </button>
       </div>
 
-      <SpotSheet spot={spot} distance={distance} loggingEnabled={loggingEnabled} onClose={() => select(null)} />
+      <SpotSheet
+        spot={spot}
+        distance={distance}
+        loggingEnabled={loggingEnabled}
+        played={spot ? playedSpotIds.includes(spot.id) : false}
+        onClose={() => select(null)}
+      />
     </div>
   );
 }

@@ -34,7 +34,7 @@ async function SessionDetail({ params }: Pick<PageProps<"/sessions/[id]">, "para
   const { session: s, canEdit, isTagged } = access;
 
   return (
-    <article className="mx-auto max-w-xl px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8">
+    <article className="mx-auto max-w-xl px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-10 md:px-8 md:pt-8">
       <Link href={user ? "/carnet" : `/spots/${s.spot.slug}#parties`} className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full pr-3 pl-1 text-sm font-medium hover:bg-paper-2">
         <ChevronLeft className="size-5" /> {user ? <Fr term={copy.nav.carnet} /> : s.spot.name}
       </Link>
