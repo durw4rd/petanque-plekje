@@ -130,9 +130,14 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, myReviews, r
       // back from adding a missing pitch: then the draft returns with the new pitch picked.
       if (preset && saved.spotId && saved.spotId !== preset.id && !backFromAdding) return;
       const takePreset = preset && (backFromAdding || !saved.spotId);
-      // One-time restore from localStorage after hydration (the server can't know it).
+      // One-time restore from localStorage after hydration (the server can't know it). A rating
+      // belongs to one pitch, so switching to the preset pitch starts the rating over.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDraft(takePreset ? { ...saved, spotId: preset.id, step: Math.max(saved.step, 1) } : saved);
+      setDraft(
+        takePreset
+          ? { ...saved, spotId: preset.id, step: Math.max(saved.step, 1), review: saved.spotId === preset.id ? saved.review : null }
+          : saved,
+      );
       setRestored(true);
     } catch {}
     // Runs once on mount; `initial` is stable for the page's lifetime.

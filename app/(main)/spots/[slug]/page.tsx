@@ -14,7 +14,7 @@ import { Fr } from "@/components/ui/fr";
 import { ChevronLeft } from "@/components/ui/icons";
 import { copy } from "@/lib/copy";
 import { getReviews } from "@/lib/data/reviews";
-import { getCarnetSessions, getSpotSessions, type SessionView } from "@/lib/data/sessions";
+import { getOwnSpotSessions, getSpotSessions, type SessionView } from "@/lib/data/sessions";
 import {
   getSpotBySlug,
   getSpotDetails,
@@ -336,11 +336,13 @@ async function ReviewsPanel({ spot }: { spot: SpotSummary }) {
  */
 async function viewerGames(spotId: string): Promise<{ sessions: SessionView[]; ownPrivate: number; viewerId?: string }> {
   const user = await getSessionUser();
-  const [publicGames, carnet] = await Promise.all([getSpotSessions(spotId), user ? getCarnetSessions(user.id) : []]);
-  const own = carnet.filter((s) => s.spot.id === spotId);
-  const ownIds = new Set(own.map((s) => s.id));
-  const sessions = [...own, ...publicGames.filter((s) => !ownIds.has(s.id))].sort((a, b) => b.playedAt.localeCompare(a.playedAt));
-  return { sessions, ownPrivate: own.filter((s) => s.visibility === "private").length, viewerId: user?.id };
+  const [publicGames, own] = await Promise.all([
+    getSpotSessions(spotId),
+    user ? getOwnSpotSessions(user.id, spotId) : { sessions: [], privateCount: 0 },
+  ]);
+  const ownIds = new Set(own.sessions.map((s) => s.id));
+  const sessions = [...own.sessions, ...publicGames.filter((s) => !ownIds.has(s.id))].sort((a, b) => b.playedAt.localeCompare(a.playedAt));
+  return { sessions, ownPrivate: own.privateCount, viewerId: user?.id };
 }
 
 async function GamesCount({ spot }: { spot: SpotSummary }) {

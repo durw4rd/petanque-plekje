@@ -126,6 +126,10 @@ export function SpotTabs({ tabs }: { tabs: Tab[] }) {
   };
   return (
     <div>
+      {/* Anchors for #avis / #parties, so a link to a tab that's already open still scrolls here (no hashchange fires). */}
+      {tabs.map((t) => (
+        <span key={t.id} id={t.id} aria-hidden className="block" />
+      ))}
       <div ref={bar} role="tablist" aria-label="Spot sections" className="sticky top-0 z-10 -mx-4 flex gap-1 border-b border-line bg-paper/95 px-4 backdrop-blur md:-mx-8 md:px-8">
         {tabs.map((t) => (
           <button
