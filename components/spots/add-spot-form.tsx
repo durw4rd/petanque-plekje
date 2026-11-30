@@ -103,7 +103,8 @@ export function AddSpotForm({ spots, styleKey, then }: Props) {
       <header className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => router.back()}
+          // A fixed destination rather than router.back(), which does nothing after a sign-in redirect or in a new tab.
+          onClick={() => router.push(then === "partie" ? "/partie/nouvelle" : "/liste")}
           className="-ml-2 flex size-10 items-center justify-center rounded-full hover:bg-paper-2"
           aria-label={textOf(copy.log.back)}
         >

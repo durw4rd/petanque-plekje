@@ -85,7 +85,7 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[slug]">, "params"
           href="/liste"
           className="safe-top absolute top-3 left-3 z-10 flex h-10 items-center gap-1 rounded-full bg-paper/90 pr-4 pl-2 text-sm font-medium shadow-float backdrop-blur"
         >
-          <ChevronLeft className="size-5" /> {copy.nav.list}
+          <ChevronLeft className="size-5" /> <Fr term={copy.nav.list} />
         </Link>
       </div>
 

@@ -2,38 +2,45 @@
  * All user-facing strings in one place, so the app can be translated later.
  * The voice: English UI with a French accent and a Dutch shrug.
  *
- * French words are `Term`s: the French is what people see, the English shows when they tap it
- * (see `components/ui/fr.tsx`), and every Term also lands in the Lexique on À propos.
- * Words that read the same in English (Liste, Score, Photos, Privé, Moi…) stay plain strings.
+ * The app speaks English; French is the decoration. Words with a French twin are `Term`s: the
+ * English is what people read, and now and then it turns into the French (`components/ui/fr.tsx`).
+ * Every Term also lands in the Lexique (glossary) on À propos. `en` is written as it should
+ * appear on a label.
  */
 
-/** A French word or phrase with its English meaning; `note` explains pétanque jargon. */
-export type Term = { fr: string; en: string; note?: string };
+/**
+ * A French word or phrase with its English meaning; `note` explains pétanque jargon.
+ * `frenchFirst` flips the roles for the few words we keep in French: the French shows, and the
+ * English is the twin that turns up now and then.
+ */
+export type Term = { fr: string; en: string; note?: string; frenchFirst?: true };
 
 /** Plain object on purpose: Terms are passed from server to client components. */
 export const term = (fr: string, en: string, note?: string): Term => (note ? { fr, en, note } : { fr, en });
+/** A word we keep in French, with its English as the occasional twin. */
+const frenchTerm = (fr: string, en: string, note?: string): Term => ({ ...term(fr, en, note), frenchFirst: true });
 
 export const isTerm = (v: unknown): v is Term =>
   typeof v === "object" && v !== null && typeof (v as Term).fr === "string" && typeof (v as Term).en === "string";
 
-/** For places that only take a string (aria-label, placeholder): "Carnet (logbook)". */
-export const textOf = (t: Term | string): string => (typeof t === "string" ? t : `${t.fr} (${t.en})`);
+/** For places that only take a string (aria-label, placeholder, page title): the English. */
+export const textOf = (t: Term | string): string => (typeof t === "string" ? t : t.frenchFirst ? t.fr : t.en);
 
-const letsPlay = term("Allez, on joue ?", "come on, shall we play?");
+const letsPlay = term("Allez, on joue ?", "Come on, shall we play?");
 
 export const copy = {
   appName: "Plekje",
   tagline: "pétanque à Amsterdam",
   description:
-    "Every public pétanque pitch in Amsterdam on one map, plus a carnet to log your games. Allez, on joue ?",
+    "Every public pétanque pitch in Amsterdam on one map, plus a logbook for your games. Allez, on joue ?",
   letsPlay,
 
   nav: {
-    map: term("Carte", "map"),
-    list: "Liste",
-    log: term("Partie", "log a game"),
-    carnet: term("Carnet", "logbook"),
-    about: term("À propos", "about"),
+    map: term("Carte", "Map"),
+    list: term("Liste", "List"),
+    log: term("Partie", "Log a game"),
+    carnet: term("Carnet", "Logbook"),
+    about: term("À propos", "About"),
   },
 
   map: {
@@ -45,7 +52,7 @@ export const copy = {
   },
 
   list: {
-    title: term("Les terrains", "the pitches"),
+    title: term("Les terrains", "The pitches"),
     subtitle: (n: number) => `${n} pitches across the city`,
     sortBy: "Sort by",
     sort: { distance: "Nearest first", rating: "Best rated", name: "Name" },
@@ -53,7 +60,7 @@ export const copy = {
     empty: "No pitch matches these filters.",
     clear: "Clear filters",
     enableLocation: "Share your location to sort by distance",
-    clubs: "Les clubs",
+    clubs: term("Les clubs", "Clubs"),
     clubsHelp: "Clubs that play jeu de boules in and around the city.",
   },
 
@@ -62,15 +69,15 @@ export const copy = {
     surface: "Surface",
     area: "Area",
     built: "Built",
-    directions: term("Itinéraire", "directions"),
-    playHere: term("Jouer ici", "play here"),
-    details: term("Voir le terrain", "see the pitch"),
-    share: term("Partager", "share"),
+    directions: term("Itinéraire", "Directions"),
+    playHere: term("Jouer ici", "Play here"),
+    details: term("Voir le terrain", "See the pitch"),
+    share: term("Partager", "Share"),
     linkCopied: "Link copied",
     lastGame: "Last game",
     noGamesYet: "No games logged yet",
-    noReviews: term("Pas encore d'avis", "no reviews yet"),
-    tabs: { info: "Infos", reviews: term("Avis", "reviews"), games: term("Parties", "games") },
+    noReviews: term("Pas encore d'avis", "No reviews yet"),
+    tabs: { info: term("Infos", "Info"), reviews: term("Avis", "Reviews"), games: term("Parties", "Games") },
     sportpark: "Sport park",
     public: "Public pitch",
     community: "Community pitch",
@@ -94,8 +101,9 @@ export const copy = {
   },
 
   addSpot: {
-    title: term("Nouveau terrain", "new pitch"),
+    title: term("Nouveau terrain", "New pitch"),
     cta: "Add a missing pitch",
+    short: "Add a pitch",
     notListed: "Pitch not on the list?",
     addIt: "Add it",
     photosStayBehind: "The photos you picked won't come along; add them again when you're back.",
@@ -115,13 +123,13 @@ export const copy = {
   },
 
   reviews: {
-    title: term("Les avis", "the reviews"),
+    title: term("Les avis", "Reviews"),
     count: (n: number) => (n === 1 ? term("1 avis", "1 review") : term(`${n} avis`, `${n} reviews`)),
     yours: "Your review",
     write: "Write a review",
     edit: "Edit",
     delete: "Delete",
-    save: term("Enregistrer", "save"),
+    save: term("Enregistrer", "Save"),
     placeholder: "How's the gravel? Shade, benches, a café nearby?",
     signInToReview: "Sign in to leave a review",
     disabled: "Reviews are paused for the moment.",
@@ -129,12 +137,12 @@ export const copy = {
   },
 
   log: {
-    title: term("Noter une partie", "log a game"),
-    editTitle: term("Modifier la partie", "edit the game"),
-    steps: { where: term("Où & quand", "where & when"), who: term("Qui", "who"), score: "Score", notes: "Notes" },
-    next: term("Suivant", "next"),
-    back: term("Retour", "back"),
-    save: term("Enregistrer la partie", "save the game"),
+    title: term("Noter une partie", "Log a game"),
+    editTitle: term("Modifier la partie", "Edit the game"),
+    steps: { where: term("Où & quand", "Where & when"), who: term("Qui", "Who"), score: "Score", notes: "Notes" },
+    next: term("Suivant", "Next"),
+    back: term("Retour", "Back"),
+    save: term("Enregistrer la partie", "Save the game"),
     saving: "Saving…",
     pickSpot: "Which pitch?",
     nearest: "Nearest to you",
@@ -145,12 +153,12 @@ export const copy = {
     addPlayerPlaceholder: "Name",
     linkUser: "Link to a Plekje player",
     linkUserHelp: "Type their @username. The game then shows up in their carnet too.",
-    teamA: term("Équipe A", "team A"),
-    teamB: term("Équipe B", "team B"),
+    teamA: term("Équipe A", "Team A"),
+    teamB: term("Équipe B", "Team B"),
     unassigned: "Tap a player to put them in a team",
-    addGame: term("+ Partie", "add a game"),
+    addGame: term("+ Partie", "+ Game"),
     removeGame: "Remove",
-    game: (n: number) => term(`Partie ${n}`, `game ${n}`),
+    game: (n: number) => term(`Partie ${n}`, `Game ${n}`),
     comment: "Comment",
     commentPlaceholder: "Gezellig gespeeld? Who pointed, who shot?",
     photos: "Photos",
@@ -158,7 +166,7 @@ export const copy = {
     visibility: "Who can see this",
     public: "Public",
     publicHelp: "Shows on the pitch page",
-    private: "Privé",
+    private: term("Privé", "Private"),
     privateHelp: "Only you and tagged players",
     draftRestored: "We kept your unsaved game.",
     discardDraft: "Start over",
@@ -166,8 +174,8 @@ export const copy = {
   },
 
   carnet: {
-    title: term("Carnet de jeu", "game logbook"),
-    empty: term("Pas encore de partie", "no games yet"),
+    title: term("Carnet de jeu", "Game logbook"),
+    empty: term("Pas encore de partie", "No games yet"),
     emptyHelp: "Log your first game after you play.",
     stats: {
       games: "Games",
@@ -177,32 +185,32 @@ export const copy = {
       bestPartner: "Best partner",
       fannies: "Fannies",
     },
-    signedOut: "Your carnet keeps every game you play: scores, partners, pitches.",
+    signedOut: "Your logbook keeps every game you play: scores, partners, pitches.",
   },
 
   session: {
-    won: term("Gagné", "won"),
-    lost: term("Perdu", "lost"),
-    draw: term("Égalité", "draw"),
-    fanny: term("Fanny !", "lost 13–0", "a whitewash: by tradition, the losers kiss Fanny's bottom"),
+    won: term("Gagné", "Won"),
+    lost: term("Perdu", "Lost"),
+    draw: term("Égalité", "Draw"),
+    fanny: term("Fanny !", "Shutout", "a 13–0 whitewash: by tradition, the losers kiss Fanny's bottom"),
     edit: "Edit",
     delete: "Delete",
     deleteConfirm: "Delete this session and its photos?",
     removeMe: "Remove me from this game",
-    private: "Privé",
+    private: term("Privé", "Private"),
   },
 
   formats: {
-    "tete-a-tete": term("Tête-à-tête", "one against one", "three boules each"),
-    doublette: term("Doublette", "two against two", "three boules each"),
-    triplette: term("Triplette", "three against three", "two boules each"),
-    libre: term("Partie libre", "free game", "teams of different sizes"),
+    "tete-a-tete": frenchTerm("Tête-à-tête", "Singles", "one against one, three boules each"),
+    doublette: frenchTerm("Doublette", "Doubles", "two against two, three boules each"),
+    triplette: frenchTerm("Triplette", "Triples", "three against three, two boules each"),
+    libre: frenchTerm("Partie libre", "Free game", "teams of different sizes"),
   },
 
   auth: {
-    signIn: term("Se connecter", "sign in"),
+    signIn: term("Se connecter", "Sign in"),
     signOut: "Sign out",
-    welcome: term("Bienvenue", "welcome"),
+    welcome: term("Bienvenue", "Welcome"),
     signInHelp: "Sign in to rate pitches and keep a carnet of your games.",
     google: "Continue with Google",
     email: "Email",
@@ -211,39 +219,39 @@ export const copy = {
     linkSent: "Check your inbox: the link is valid for 10 minutes.",
     chooseUsername: "Choose a username",
     usernameHelp: "Friends use it to tag you in their games. Letters, numbers and underscores.",
-    continue: "Continuer",
+    continue: term("Continuer", "Continue"),
   },
 
   about: {
-    title: term("À propos", "about"),
+    title: term("À propos", "About"),
     data: "Pitch data: Gemeente Amsterdam (open data, api.data.amsterdam.nl)",
     map: "Map: © OpenStreetMap contributors, OpenFreeMap",
     notOfficial: "Plekje is an independent project and is not affiliated with the Gemeente Amsterdam.",
-    lexicon: term("Lexique", "glossary"),
-    lexiconHelp: "Every French word in Plekje, and a few you'll hear on the gravel.",
+    lexicon: term("Lexique", "Glossary"),
+    lexiconHelp: "Every French word that turns up in Plekje, and a few you'll hear on the gravel.",
   },
 
   privacy: {
-    title: term("Confidentialité", "privacy"),
+    title: term("Confidentialité", "Privacy"),
     link: "Privacy",
     updated: "29 November 2026",
     contact: "misa.fasa@gmail.com",
   },
 
-  notFound: term("À côté !", "missed!", "said when a boule lands wide of the cochonnet"),
+  notFound: term("À côté !", "Missed!", "said when a boule lands wide of the cochonnet"),
 
   gloss: {
-    hello: term("Bonjour !", "hello!"),
-    tip: "Dotted words are French. Tap one, or press and hold a button, to see the English.",
+    hello: term("Bonjour !", "Hello!"),
+    tip: "Many words here have a French twin, and every few seconds one of them shows it. Hover or tap a word to see its French.",
     dismiss: "Got it",
   },
 
   /** Jargon that appears in prose but not as a label; listed in the Lexique. */
   jargon: [
-    term("Cochonnet", "the jack", "the small wooden ball everyone aims for"),
-    term("Mène", "an end", "one round: both teams throw all their boules, then count points"),
-    term("Pointer", "to point", "roll your boule as close to the cochonnet as you can"),
-    term("Tirer", "to shoot", "throw at an opponent's boule to knock it away"),
-    term("Carreau", "a perfect shot", "your boule knocks theirs away and stops in its place"),
+    term("Cochonnet", "Jack", "the small wooden ball everyone aims for"),
+    term("Mène", "End", "one round: both teams throw all their boules, then count points"),
+    term("Pointer", "To point", "roll your boule as close to the cochonnet as you can"),
+    term("Tirer", "To shoot", "throw at an opponent's boule to knock it away"),
+    term("Carreau", "Perfect shot", "your boule knocks theirs away and stops in its place"),
   ],
 } as const;

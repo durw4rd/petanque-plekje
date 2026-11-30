@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { attachPhotos, lookupUsername, saveSession } from "@/app/(main)/partie/actions";
 import { Fr } from "@/components/ui/fr";
-import { CameraIcon, ChevronLeft, CloseIcon, LockIcon } from "@/components/ui/icons";
+import { CameraIcon, ChevronLeft, CloseIcon, LockIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { copy, textOf } from "@/lib/copy";
 import type { RosterPlayer } from "@/lib/data/sessions";
@@ -135,6 +135,10 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
   }, [draft, editing, initial]);
 
   const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  // Where the back chevron leads from the first step. Not router.back(): after signing in, the
+  // previous history entry is the sign-in hand-off, which bounces straight back here, and a
+  // page opened in a new tab has no history at all.
+  const exitHref = editing ? `/sessions/${editing.sessionId}` : initialSpotSlug ? `/spots/${initialSpotSlug}` : "/";
   const go = (step: number) => {
     setError(null);
     update({ step });
@@ -208,7 +212,7 @@ export function LogFlow({ spots, roster, settings, initialSpotSlug, editing }: L
       <header className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => (draft.step > 0 ? go(draft.step - 1) : router.back())}
+          onClick={() => (draft.step > 0 ? go(draft.step - 1) : router.push(exitHref))}
           className="-ml-2 flex size-10 items-center justify-center rounded-full hover:bg-paper-2"
           aria-label={textOf(copy.log.back)}
         >
@@ -405,9 +409,10 @@ function StepWhere({
             <Link
               href="/terrain/nouveau?then=partie"
               onClick={() => sessionStorage.setItem(ADDING_PITCH_KEY, "1")}
-              className="font-medium text-terra hover:text-terra-dark"
+              className="ml-1 inline-flex h-8 items-center gap-1 rounded-full border border-ink/15 bg-card pr-3 pl-2 align-middle font-medium text-ink-2 hover:border-ink/30 hover:text-ink"
             >
-              {copy.addSpot.addIt} →
+              <PlusIcon className="size-3.5 text-terra" />
+              {copy.addSpot.addIt}
             </Link>
             {pendingPhotos > 0 && <span className="block text-xs">{copy.addSpot.photosStayBehind}</span>}
           </p>
@@ -607,8 +612,8 @@ function StepWho({
         ))}
       </section>
       <p className="text-center text-xs text-ink-3">
-        1–3 players a side: <Fr term={copy.formats["tete-a-tete"]} />, <Fr term={copy.formats.doublette} /> or{" "}
-        <Fr term={copy.formats.triplette} />.
+        1–3 players a side: <Fr term={copy.formats["tete-a-tete"]} lower />, <Fr term={copy.formats.doublette} lower /> or{" "}
+        <Fr term={copy.formats.triplette} lower />.
       </p>
     </div>
   );
@@ -806,7 +811,7 @@ function StepNotes({
               />
               <span className="flex items-center gap-1.5 font-medium">
                 {v === "private" && <LockIcon className="size-4" />}
-                {v === "public" ? copy.log.public : copy.log.private}
+                <Fr term={v === "public" ? copy.log.public : copy.log.private} />
               </span>
               <span className="mt-0.5 text-xs text-ink-3">{v === "public" ? copy.log.publicHelp : copy.log.privateHelp}</span>
             </label>

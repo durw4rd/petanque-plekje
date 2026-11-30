@@ -147,6 +147,11 @@ export function SpotMap({
       registry.clear();
       map?.remove();
       mapRef.current = null;
+      youMarker.current = null;
+      // Next keeps a page we navigate away from in a hidden <Activity>: effects clean up but state
+      // survives. Without this, `ready` stays true, the rebuilt map never flips it, and the marker
+      // effects never run again: an empty map after going to another tab and back.
+      setReady(false);
     };
     // The style and spots are fixed for the lifetime of the page.
     // eslint-disable-next-line react-hooks/exhaustive-deps

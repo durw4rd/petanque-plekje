@@ -6,7 +6,7 @@ import { Fr } from "@/components/ui/fr";
 import { copy } from "@/lib/copy";
 import { lexicon } from "@/lib/lexicon";
 
-export const metadata: Metadata = { title: copy.about.title.fr };
+export const metadata: Metadata = { title: copy.about.title.en };
 
 export default function AboutPage() {
   return (
@@ -18,11 +18,11 @@ export default function AboutPage() {
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-ink-2">
           Plekje (Dutch for &ldquo;a little spot&rdquo;) puts every public pétanque pitch in Amsterdam on one map, and gives you a{" "}
-          <Fr term={copy.nav.carnet} /> to keep your games in: who played, who won, and the photos.
+          <Fr term={copy.nav.carnet} lower /> to keep your games in: who played, who won, and the photos.
         </p>
         <p className="mt-4 leading-relaxed text-ink-2">
           The mark is three boules in a column, a nod to the three crosses of Amsterdam&apos;s arms and to the three players of a{" "}
-          <Fr term={copy.formats.triplette} />. The <Fr term={copy.jargon[0]} /> waits beside them.
+          <Fr term={copy.formats.triplette} lower />. The <Fr term={copy.jargon[0]} lower /> waits beside them.
         </p>
         <CrossDivider className="my-10" />
         <h2 className="text-xl font-semibold">Sources</h2>

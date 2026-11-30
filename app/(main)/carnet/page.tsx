@@ -13,7 +13,7 @@ import { formatMonth } from "@/lib/format";
 import { getSessionUser, type SessionUser } from "@/lib/session";
 import { carnetStats } from "@/lib/stats";
 
-export const metadata: Metadata = { title: copy.carnet.title.fr, robots: { index: false } };
+export const metadata: Metadata = { title: copy.carnet.title.en, robots: { index: false } };
 
 export default function CarnetPage() {
   return (

@@ -13,7 +13,7 @@ import { getSessionForViewer } from "@/lib/data/sessions";
 import { formatDate, formatTime } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Partie", robots: { index: false } };
+export const metadata: Metadata = { title: "Game", robots: { index: false } };
 
 export default function SessionPage({ params }: PageProps<"/sessions/[id]">) {
   return (
@@ -56,7 +56,7 @@ async function SessionDetail({ params }: Pick<PageProps<"/sessions/[id]">, "para
           <span>Logged by {s.createdBy.username ? `@${s.createdBy.username}` : s.createdBy.name}</span>
           {s.visibility === "private" && (
             <span className="flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5 text-xs text-ink-2">
-              <LockIcon className="size-3.5" /> {copy.session.private}
+              <LockIcon className="size-3.5" /> <Fr term={copy.session.private} />
             </span>
           )}
         </div>
